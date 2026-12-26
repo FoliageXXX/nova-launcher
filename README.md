@@ -187,9 +187,11 @@ tools\                 图标生成、性能采样、自检脚本
 python -m PyInstaller Nova.spec --noconfirm --distpath dist_new --workpath build_new
 ```
 
-产物在 `dist_new\Nova\`，把 `renderer\` 整个目录拷进 `dist_new\Nova\` 即为完整便携版。
-仓库不包含 `renderer\`（约 500 MB 的 Chromium）与打包产物，请从 [Chrome for Testing](https://googlechromelabs.github.io/chrome-for-testing/)
-取同版本内核放入 `renderer\`，或直接使用 Release 里的便携包。
+产物在 `dist_new\Nova\`，再把 `web\` 的最新内容同步到 `dist_new\Nova\_internal\web\`，最后把 `renderer\` 整个目录拷进去，就是可以发布的完整包。
+
+仓库里不放 `renderer\`（约 386 MB 的 Chromium）和打包产物，只放源码。想自己出完整包，从
+[Chrome for Testing](https://googlechromelabs.github.io/chrome-for-testing/) 取同版本内核放进 `renderer\`；
+不想折腾就直接下 Release 里的 `Nova-1.2.4-full-win64.zip`，解压双击 `Nova.exe` 即可，内核已经在里面。
 
 ## 数据与隐私
 

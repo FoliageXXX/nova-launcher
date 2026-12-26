@@ -187,11 +187,12 @@ tools\                 icon generator, perf probe, self-check scripts
 python -m PyInstaller Nova.spec --noconfirm --distpath dist_new --workpath build_new
 ```
 
-Output lands in `dist_new\Nova\`. Copy the whole `renderer\` folder into it for a complete portable build.
+Output lands in `dist_new\Nova\`. Sync the latest `web\` into `dist_new\Nova\_internal\web\`, then copy the whole
+`renderer\` folder in — that is the build you ship.
 
-The repository does **not** contain `renderer\` (roughly 500 MB of Chromium) or build output.
-Fetch a matching build from [Chrome for Testing](https://googlechromelabs.github.io/chrome-for-testing/)
-and drop it into `renderer\`, or use the portable archive attached to a Release.
+The repository carries source only: no `renderer\` (about 386 MB of Chromium) and no build output. To make your own,
+fetch a matching build from [Chrome for Testing](https://googlechromelabs.github.io/chrome-for-testing/) into `renderer\`.
+If you would rather not, download `Nova-1.2.4-full-win64.zip` from the Release — unzip, run `Nova.exe`, the core is inside.
 
 ## Data and privacy
 

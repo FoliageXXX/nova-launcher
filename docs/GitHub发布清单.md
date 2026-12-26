@@ -48,8 +48,10 @@ windows  launcher  app-launcher  desktop  python  pyinstaller  chromium  file-ma
 
 - Tag：`v1.2.4`，目标分支 `main`
 - 标题：`Nova 1.2.4 — 首个公开版本 / first public release`
-- 附件：`Nova-1.2.4-便携版（不含内核）.zip`（27.7 MB，解压后把 `renderer` 放进去即可运行）
-- 若想让人下载即用，再加一个完整包（约 455 MB，含 Chromium 内核），上传会慢一些
+- 附件：`Nova-1.2.4-full-win64.zip`（218 MB，解压 450 MB，**含渲染内核**，解压双击即用）
+- 生成办法：把 `%LOCALAPPDATA%\Programs\Nova` 里的 `Nova.exe`、`_internal`、`renderer` 拷到暂存目录，
+  放进 `使用说明.txt` 与 `LICENSE.txt`，用 .NET `ZipFile.CreateFromDirectory`（UTF-8 文件名）压成 zip
+- 旧的「不含内核」小包（28 MB）不用再放，容易被误会成还要自己补 Chromium
 
 Release 说明（中英并列，直接粘贴）：
 
