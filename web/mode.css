@@ -5900,3 +5900,69 @@ body.mode-advanced .fsnote { font-size: 12px; }
 #grid .fsnode { content-visibility: auto; contain-intrinsic-size: auto 170px; }
 #grid .tile,
 #grid .mtile { content-visibility: auto; contain-intrinsic-size: auto 150px; }
+/* ===== v416 界面双语：顶栏「中 / EN」按键 =====
+   位置在空间按钮右侧、扫描按钮左侧；28px 高、1px 描边、8px 圆角，与顶部
+   其他按钮同一条基线，不填色，只有 hover 时亮起。 */
+.toolbar .icon-btn.lang-btn {
+  width: auto;
+  min-width: 34px;
+  height: 28px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  white-space: nowrap;
+  transition: color 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+.toolbar .icon-btn.lang-btn:hover {
+  border-color: var(--line-3);
+  color: var(--ink);
+  background: transparent;
+  box-shadow: none;
+}
+.toolbar .icon-btn.lang-btn:active { transform: none; }
+
+/* 英文态：拉丁字母比汉字窄，但词更长，标题与空态文本留出换行余量 */
+body.lang-en .empty-text,
+body.lang-en .advdoc-note,
+body.lang-en .know-tip { max-width: 620px; }
+body.lang-en .rail .nav,
+body.lang-en .crail-chip { letter-spacing: 0.01em; }
+body.lang-en .tile-name,
+body.lang-en .doc-title,
+body.lang-en .mtile-name { letter-spacing: 0; }
+
+/* 英文态：横向那排统计块（All / Pinned / Recent / Uninstallers）按内容定宽，
+   否则 11px 大写字距会把 Uninstallers 顶到隔壁块上去 */
+body.lang-en .advstat {
+  min-width: auto !important;
+  padding-left: 11px !important;
+  padding-right: 11px !important;
+}
+body.lang-en .advstat span {
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+body.lang-en .advscopetag,
+body.lang-en .advbar-left { white-space: nowrap; }
+
+/* 英文态：L4052 那条把统计块锁成 44px 的规则是给两个汉字算的，
+   英文标签（UNINSTALLERS）在 44px 里必然压到隔壁块，这里按内容放宽度 */
+body.mode-advanced.lang-en #advBar .advstat {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 44px !important;
+  padding: 2px 7px !important;
+}
+body.mode-advanced.lang-en #advBar .advstat span {
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}

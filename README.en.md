@@ -7,7 +7,10 @@ Switch a rail, drill into a folder, double-click to launch.
 
 Runs entirely offline — no account, no telemetry, no cloud. It ships its own Chromium build, so it starts even on a machine without a browser.
 
-> **Language note:** the interface is Chinese-only in v1.2.4. English UI is on the roadmap; this document describes what the app does and how to build it.
+> **Language:** since v1.2.4 the interface ships in two languages. One button in the title bar toggles Chinese and English
+> and the choice is remembered on this machine (localStorage key `nova.lang`). File names, app names and paths are shown as they are.
+
+![English interface](docs/images/en.png)
 
 ---
 

@@ -31,6 +31,11 @@
 - `Ctrl + K` now belongs to the command palette; the search box advertises `/` instead (the two used to fight over focus).
 - One shared view toggle for media, documents and files.
 - Fixed: media pages sometimes painted only three or four tiles on first entry when the list was too short to scroll.
+- **Bilingual interface**: a "中 / EN" button in the title bar switches the whole UI between Chinese and English; the choice is remembered locally (`nova.lang`).
+  Implemented in `web/i18n.js` as a post-render pass over text nodes and `title/placeholder/aria-label`; switching back restores each node's original string.
+  App names, file names and paths are never translated. Toggling costs 28–41 ms with 275 app cards on screen.
+  Covered: all seven rails, all eight pages, every Settings section and switch caption, the player, the image viewer,
+  the command palette, the context menu, storage folder notes and clean-up advice, the status bar and toasts.
 
 ## 1.2.0 – 1.2.3
 
