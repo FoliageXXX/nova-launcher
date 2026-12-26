@@ -1040,17 +1040,35 @@ function mediaFeed(el, list) {
     }
     if (buf) el.insertAdjacentHTML("beforeend", buf);
   };
-  pump();   // 先给一屏
+  /* 一次没铺满就接着铺：列表只有十几条时，首屏那一下往往只塞进三四张，
+     内容撑不满一屏也就"没有滚动"这个动作可做，后面永远等不到补图。 */
+  const fillViewport = () => {
+    for (let round = 0; round < 12 && i < list.length; round++) {
+      pump();
+      const sc = scroller;
+      if (!sc) return;
+      if (sc.scrollHeight > sc.clientHeight + 40) return;
+    }
+  };
+  fillViewport();   // 先给一屏
   const stop = () => {
     clearInterval(timer);
     if (el.__feedStop === stop) el.__feedStop = null;
   };
+  let idle = 0;
   const timer = setInterval(() => {
     if (el.__feedToken !== token) return stop();   // 已经换页，别再往新列表里补旧图
-    if (!el.isConnected || !el.offsetHeight) return stop();   // 离开本页就不再补
+    if (!el.isConnected) return stop();            // 已经离开本页就不补
     if (i >= list.length) return stop();
+    /* 换页动画里这一格可能是 0 高，这时不算"离开"，等下一轮再量 */
+    if (!el.offsetHeight) {
+      if (++idle > 80) stop();
+      return;
+    }
+    idle = 0;
+    const short = !scroller || scroller.scrollHeight <= scroller.clientHeight + 40;
     const nearBottom =
-      !scroller || scroller.scrollTop + scroller.clientHeight > scroller.scrollHeight - LOOKAHEAD;
+      short || scroller.scrollTop + scroller.clientHeight > scroller.scrollHeight - LOOKAHEAD;
     if (nearBottom) pump();
   }, 40);
   el.__feedStop = stop;
