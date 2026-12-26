@@ -23,6 +23,9 @@ __pycache__/
 *.zip
 更新包/
 
+# 内部规划与备忘（白矮星计划成员文档，不进公开仓库）
+PROJECT.md
+
 # 编辑器与系统
 .vscode/
 .idea/
