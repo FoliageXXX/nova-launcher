@@ -5900,35 +5900,48 @@ body.mode-advanced .fsnote { font-size: 12px; }
 #grid .fsnode { content-visibility: auto; contain-intrinsic-size: auto 170px; }
 #grid .tile,
 #grid .mtile { content-visibility: auto; contain-intrinsic-size: auto 150px; }
-/* ===== v416 界面双语：顶栏「中 / EN」按键 =====
-   位置在空间按钮右侧、扫描按钮左侧；28px 高、1px 描边、8px 圆角，与顶部
-   其他按钮同一条基线，不填色，只有 hover 时亮起。 */
-.toolbar .icon-btn.lang-btn {
-  width: auto;
-  min-width: 34px;
+/* ===== v416 界面双语：顶栏「中 | EN」双向开关 =====
+   两边都印着字，老外一眼知道右边那个 EN 是英文界面；28px 高、1px 描边、8px 圆角，
+   与顶部其他按钮同一条基线。选中的一侧只换字色并加一条 1px 主色底线，不铺底色。 */
+.toolbar .lang-switch {
+  display: inline-flex;
+  align-items: stretch;
   height: 28px;
-  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  flex: none;
+}
+.toolbar .lang-switch .lang-opt {
+  min-width: 30px;
+  height: 100%;
+  padding: 0 9px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  border: 0;
+  border-radius: 0;
   background: transparent;
-  color: var(--ink-2);
+  box-shadow: none;
+  color: var(--muted);
+  font-family: inherit;
   font-size: 11px;
   font-weight: 400;
   letter-spacing: 0.06em;
   line-height: 1;
   white-space: nowrap;
-  transition: color 0.2s var(--ease), border-color 0.2s var(--ease);
+  cursor: pointer;
+  transition: color 0.2s var(--ease), box-shadow 0.2s var(--ease);
 }
-.toolbar .icon-btn.lang-btn:hover {
-  border-color: var(--line-3);
+.toolbar .lang-switch .lang-opt + .lang-opt {
+  border-left: 1px solid var(--line);
+}
+.toolbar .lang-switch .lang-opt:hover { color: var(--ink-2); }
+.toolbar .lang-switch .lang-opt.on {
   color: var(--ink);
-  background: transparent;
-  box-shadow: none;
+  background-color: color-mix(in srgb, var(--accent) 10%, transparent);
 }
-.toolbar .icon-btn.lang-btn:active { transform: none; }
+.toolbar .lang-switch:hover { border-color: var(--line-2); }
 
 /* 英文态：拉丁字母比汉字窄，但词更长，标题与空态文本留出换行余量 */
 body.lang-en .empty-text,

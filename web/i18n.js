@@ -606,8 +606,8 @@
     [/^(\d+) 个盘$/, (m) => `${m[1]} drives`],
     [/^已索引 (\d+) 个应用 · 可见 (\d+) · 卸载器 (\d+)$/, (m) => `Indexed ${m[1]} apps · ${m[2]} visible · ${m[3]} uninstallers`],
     [/^已索引 (\d+) 个应用$/, (m) => `${m[1]} apps indexed`],
-    [/^上次扫描 (.+?) · 耗时 (\d+)s$/, (m) => `Last scan ${tr(m[1]) || m[1]} · ${m[2]}s`],
-    [/^上次 (.+?) · 耗时 (\d+)s$/, (m) => `Last ${tr(m[1]) || m[1]} · ${m[2]}s`],
+    [/^上次扫描 (.+?) · 耗时 ([\d.]+)s$/, (m) => `Last scan ${tr(m[1]) || m[1]} · ${m[2]}s`],
+    [/^上次 (.+?) · 耗时 ([\d.]+)s$/, (m) => `Last ${tr(m[1]) || m[1]} · ${m[2]}s`],
     [/^上次 (.+?) · (\d+)s$/, (m) => `Last ${tr(m[1]) || m[1]} · ${m[2]}s`],
     [/^共 (\d+) 个应用$/, (m) => `${m[1]} apps in total`],
     [/^扫描 ([A-Z]) 盘$/, (m) => `Scan drive ${m[1]}`],
@@ -793,8 +793,11 @@
     document.body.classList.toggle("lang-en", lang === "en");
     const btn = document.getElementById("langBtn");
     if (btn) {
-      btn.textContent = lang === "en" ? "中" : "EN";
-      btn.setAttribute("title", lang === "en" ? "切回中文 / Switch to Chinese" : "切换英文 / Switch to English");
+      btn.querySelectorAll(".lang-opt").forEach((b) => {
+        b.classList.toggle("on", b.dataset.lang === lang);
+        b.setAttribute("aria-pressed", b.dataset.lang === lang ? "true" : "false");
+      });
+      btn.setAttribute("title", lang === "en" ? "界面语言：英文 / English" : "界面语言：中文 / Chinese");
     }
     if (lang === "en") {
       refreshMirrors();     /* 先按中文重建，再由 walk 统一译成英文 */
@@ -819,8 +822,10 @@
     const btn = document.getElementById("langBtn");
     if (btn) {
       btn.addEventListener("click", (e) => {
+        const opt = e.target.closest(".lang-opt");
         e.stopPropagation();
-        window.NOVA_LANG.toggle();
+        /* 点哪一侧就是哪一侧，重复点当前语言不做无谓重排 */
+        if (opt && opt.dataset.lang && opt.dataset.lang !== lang) setLang(opt.dataset.lang);
       });
     }
     applyLang();
