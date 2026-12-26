@@ -11,7 +11,7 @@ HWND = u32.FindWindowW("NovaHostW", None)
 u32.ShowWindow(ctypes.c_void_p(HWND), 9)
 u32.SetForegroundWindow(ctypes.c_void_p(HWND))
 time.sleep(0.6)
-OUT = r"C:\Users\Administrator\AppData\Local\Temp\nova-sp"
+OUT = os.path.join(os.environ.get("TEMP") or os.path.expanduser("~"), "nova-sp")
 DPORT = int(io.open(os.path.expandvars(r"%LOCALAPPDATA%\NovaLauncher\window\uc\DevToolsActivePort"),
                     encoding="utf-8").read().split()[0])
 
