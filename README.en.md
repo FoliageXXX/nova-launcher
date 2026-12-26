@@ -229,8 +229,7 @@ Pull requests with a concrete change are welcome too. When reporting, these thre
 
 If Nova saves you some time and you feel like supporting further development, there is an Afdian page:
 
-<!-- Replace before publishing: put your Afdian page here, e.g. https://afdian.com/a/xxxx -->
-Support the author · Afdian page: to be filled
+If Nova saves you some time and you feel like supporting further development: [foliage on Afdian](https://ifdian.net/a/foliage)
 
 ## License
 

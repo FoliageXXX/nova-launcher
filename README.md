@@ -225,10 +225,7 @@ python -m PyInstaller Nova.spec --noconfirm --distpath dist_new --workpath build
 - 现象与复现步骤，最好附一张截图
 - `%LOCALAPPDATA%\NovaLauncher\nova.log` 最后二十行
 
-如果它帮你省了点事，愿意支持后续开发，可以走爱发电：
-
-<!-- 发布前替换：把下面的「待填写」换成你的爱发电主页，形如 https://afdian.com/a/xxxx -->
-支持作者 · 爱发电主页：待填写
+如果它帮你省了点事，愿意支持后续开发，可以走爱发电：[foliage 的爱发电主页](https://ifdian.net/a/foliage)
 
 ## 许可
 

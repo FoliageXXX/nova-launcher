@@ -4,8 +4,8 @@
 
 ## 零、发布前必须替换的三处
 
-1. **爱发电链接**：`README.md` 与 `README.en.md` 的「反馈与支持 / Feedback and support」小节里各有一行「待填写 / to be filled」，
-   换成你的爱发电主页（形如 `https://afdian.com/a/xxxx`）。两处都要改，改完把上面那行 HTML 注释删掉。
+1. **爱发电链接**：已填 `https://ifdian.net/a/foliage`，位于 `README.md` 与 `README.en.md` 的「反馈与支持 / Feedback and support」小节末尾。
+   日后换账号，改这两处即可。
 2. **LICENSE 署名**：现在是 `Nova Launcher Authors`，想写自己名字就改这里，改完提交一次。
 3. **宣传图**：`docs/宣传图.png` 与 `docs/images/` 十二张截图确认没有露出真实姓名、账号、私人文件路径。
 
