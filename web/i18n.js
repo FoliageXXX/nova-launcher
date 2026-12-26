@@ -13,6 +13,8 @@
   /* 词条：左边原样出现在源码里，右边是英文 */
   const D = {
     /* —— 顶栏与通用 —— */
+    "Nova 白矮星计划": "Nova White Dwarf",
+    "白矮星计划": "White Dwarf",
     "Nova 启动器": "Nova Launcher",
     "启动器": "Launcher",
     "软件": "Apps",

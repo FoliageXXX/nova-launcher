@@ -5979,3 +5979,70 @@ body.mode-advanced.lang-en #advBar .advstat span {
   letter-spacing: 0.04em;
   white-space: nowrap;
 }
+
+/* ===========================================================================
+   v417 标题副标「白矮星计划」：鎏金材质
+   ---------------------------------------------------------------------------
+   底色不动，只在这五个字上做一层香槟金渐变 + 极慢扫光 + 一条两端收掉的描金细线。
+   金色只走低饱和香槟，字重仍是 400；不用点阵、不铺底色，深色主题换亮一档的同族金。
+   =========================================================================== */
+.brand-text i.brand-plan {
+  position: relative;
+  display: inline-block;
+  margin-left: 11px;
+  padding-bottom: 3px;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0.14em;
+  color: transparent;
+  background-image: linear-gradient(100deg,
+    #8a6a34 0%, #a98449 14%, #d9bf95 30%, #b08a52 46%,
+    #8f6c36 62%, #cfae80 80%, #8a6a34 100%) !important;
+  background-size: 260% 100%;
+  background-position: 0% 50%;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: planSheen 13s linear infinite;
+}
+
+/* 材质：字面本身就是鎏金渐变；下方那条细线在各主题下都被读成"下划线"，故不画 */
+@keyframes planSheen {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 260% 50%; }
+}
+
+/* 墨鎏金：暖黑底上把金提到台面金的色阶，并给一层很轻的同族辉光 */
+body.std-golddark .brand-text i.brand-plan {
+  background-image: linear-gradient(100deg,
+    #b58a2a 0%, #dcb75c 18%, #fbf1da 34%, #e0c07e 48%,
+    #b58a2a 64%, #e6cd97 82%, #b58a2a 100%) !important;
+  text-shadow: 0 0 11px rgba(216, 180, 95, 0.28) !important;
+}
+
+/* 月相盘：深夜蓝底不吃黄，香槟降饱和往米金靠，辉光取银面冷光 */
+body.std-moon .brand-text i.brand-plan {
+  background-image: linear-gradient(100deg,
+    #b39a72 0%, #dcc9a8 18%, #fbf4e8 34%, #d7c2a0 48%,
+    #b39a72 64%, #e8d9bf 82%, #b39a72 100%) !important;
+  text-shadow: 0 0 11px rgba(198, 222, 246, 0.22) !important;
+}
+
+/* 英文态按拉丁字面收紧字距，宽度才和「NOVA」配得上 */
+body.lang-en .brand-text i.brand-plan {
+  margin-left: 10px;
+  font-size: 11px;
+  letter-spacing: 0.09em;
+}
+
+/* 关掉动效时只留静态鎏金 */
+body.anim-off .brand-text i.brand-plan {
+  animation: none;
+  background-position: 32% 50%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-text i.brand-plan { animation: none; background-position: 32% 50%; }
+}
