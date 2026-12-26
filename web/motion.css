@@ -1,0 +1,146 @@
+/* ============================================================
+   v350 动效层 · 只对高级模式生效
+   原则（沿用之前的判定）：
+   1) 入场只做位移 + 淡入，任何会改字号观感的整体缩放一律不做；
+   2) 只用 transform / opacity，不碰 backdrop-filter，不动布局属性；
+   3) 系统开了「减少动态效果」就全部退化为静态。
+   ============================================================ */
+:root {
+  --mo-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --mo-out: cubic-bezier(0.4, 0, 0.6, 1);
+  --mo-overshoot: cubic-bezier(0.34, 1.42, 0.64, 1);
+}
+
+/* ---------------- 1. 宫格交错入场 ---------------- */
+/* 每张卡片按序号错开 24ms；--i 由 motion.js 写入，最多写到 14，后面的不再等 */
+body.mode-advanced .grid .tile {
+  animation-duration: 0.5s !important;
+  animation-delay: calc(var(--i, 0) * 24ms) !important;
+}
+body.mode-advanced .grid[data-view="list"] .tile {
+  animation-delay: calc(var(--i, 0) * 15ms) !important;
+}
+
+/* ---------------- 2. 按压反馈 ---------------- */
+/* 卡片本身只下沉 1px（不缩放，避免文字在按下瞬间"变小"），图标单独做一下压感 */
+body.mode-advanced .grid .tile {
+  transition: transform 0.24s var(--mo-spring), box-shadow 0.24s var(--mo-spring),
+    border-color 0.24s ease !important;
+}
+body.mode-advanced .grid .tile:active {
+  transform: translateY(1px) !important;
+  transition-duration: 120ms !important;
+}
+body.mode-advanced .grid .tile:active .tile-icon,
+body.mode-advanced .grid .tile:active .doc-badge {
+  transform: scale(0.94) !important;
+  transition: transform 150ms var(--mo-out) !important;
+}
+body.mode-advanced .rail .nav:active {
+  transform: translateX(1px);
+}
+body.mode-advanced .rail .nav,
+body.mode-advanced .tagchip,
+body.mode-advanced .advseg button {
+  transition: background-color 0.24s var(--mo-spring), color 0.2s ease,
+    box-shadow 0.24s ease, border-color 0.24s ease, transform 0.24s var(--mo-spring) !important;
+}
+
+/* ---------------- 3. 点击涟漪 ---------------- */
+body.mode-advanced .tile,
+body.mode-advanced .rail .nav,
+body.mode-advanced .crail-chip,
+body.mode-advanced .advseg button {
+  position: relative;
+  overflow: hidden;
+}
+body.mode-advanced .mo-ripple {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0.34;
+  transform: translate(-50%, -50%) scale(0);
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 42%, transparent) 0%,
+    color-mix(in srgb, var(--accent) 18%, transparent) 55%, transparent 72%);
+  animation: moRipple 0.95s var(--mo-spring) forwards;
+  z-index: 3;
+}
+@keyframes moRipple {
+  to {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+  }
+}
+
+/* ---------------- 4. 侧栏大栏位：涟漪与点亮节奏 ---------------- */
+body.mode-advanced .rail .rail-label-big {
+  position: relative;
+  overflow: hidden;
+}
+body.mode-advanced .rail .rail-label-big .block-glyph,
+body.mode-advanced .rail .rail-label-big > span,
+body.mode-advanced .rail .rail-label-big > em {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------------- 5. 抽屉 / 弹层：更接近手机的弹性 ---------------- */
+body.mode-advanced .drawer {
+  transition: transform 0.5s var(--mo-spring), opacity 0.28s ease !important;
+}
+body.mode-advanced .palette .pal-box,
+body.mode-advanced #palette .pal-box {
+  animation-timing-function: var(--mo-spring) !important;
+  animation-duration: 0.34s !important;
+}
+
+/* ---------------- 6. 开关：拨杆过冲 ---------------- */
+body.mode-advanced .rail-sw::after,
+body.mode-advanced .advsw i::after,
+body.mode-advanced .switch-row .sw::after,
+body.mode-advanced input:checked + .sw::after {
+  transition: transform 0.42s var(--mo-overshoot), background-color 0.28s ease !important;
+}
+
+/* ---------------- 7. 启动脉冲：点开软件时图标弹一下 ---------------- */
+body.mode-advanced .tile.mo-launch .tile-icon,
+body.mode-advanced .tile.mo-launch .doc-badge {
+  animation: moLaunch 0.9s var(--mo-spring);
+}
+@keyframes moLaunch {
+  0% { transform: none; }
+  28% { transform: scale(0.9); }
+  62% { transform: scale(1.07); }
+  100% { transform: none; }
+}
+
+/* ---------------- 8. 滚动时顶栏落地 ---------------- */
+body.mode-advanced .topbar {
+  transition: box-shadow 0.34s ease, background-color 0.34s ease !important;
+}
+body.mode-advanced.mo-scrolled .topbar {
+  box-shadow: 0 8px 20px -16px rgba(19, 21, 25, 0.55);
+}
+
+/* ---------------- 9. 分组头随滚动轻抬 ---------------- */
+body.mode-advanced #grid .ggroup .ghead {
+  transition: transform 0.26s var(--mo-spring), color 0.22s ease;
+}
+
+/* ---------------- 10. 减少动态效果 ---------------- */
+@media (prefers-reduced-motion: reduce) {
+  body.mode-advanced .grid .tile,
+  body.mode-advanced .grid[data-view="list"] .tile {
+    animation-delay: 0ms !important;
+  }
+  body.mode-advanced .mo-ripple,
+  body.mode-advanced .tile.mo-launch .tile-icon,
+  body.mode-advanced .tile.mo-launch .doc-badge {
+    animation: none !important;
+  }
+  body.mode-advanced .drawer {
+    transition: none !important;
+  }
+}

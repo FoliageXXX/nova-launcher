@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>Nova 启动器</title>
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/line.css">
+<link rel="stylesheet" href="/mode.css">
+<link rel="stylesheet" href="/motion.css">
+<script>
+/* 截图/预览用：?anim=0 关掉入场动画，保证抓到的就是稳态画面 */
+if (/[?&]anim=0/.test(location.search)) document.documentElement.classList.add("anim-off");
+</script>
+</head>
+<body>
+
+<div class="ambient" aria-hidden="true">
+  <div class="glow glow-a"></div>
+  <div class="glow glow-b"></div>
+  <div class="glow glow-c"></div>
+  <div class="glow glow-d"></div>
+  <div class="grain"></div>
+</div>
+
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3.2-6.9"/><path d="M21 3.5V9h-5.5"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 4 3v2H6v-2l4-3-1-6Z"/><path d="M12 15v5"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5h3.2l2 2.5h7.8A2.5 2.5 0 0 1 21 10v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7.5Z"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.4" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v2.2M12 18.3v2.2M4.7 7.8l1.9 1.1M17.4 15.1l1.9 1.1M4.7 16.2l1.9-1.1M17.4 8.9l1.9-1.1"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5.5 13.5H11L10 21l7.5-10.5H12L13 3Z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5 18.5 12 8 18.5v-13Z"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13.5a3.5 3.5 0 0 0 5 0l2.5-2.5a3.5 3.5 0 0 0-5-5L11 7.5"/><path d="M14 10.5a3.5 3.5 0 0 0-5 0L6.5 13a3.5 3.5 0 0 0 5 5l1.5-1.5"/></symbol>
+  <symbol id="i-disk" viewBox="0 0 24 24"><rect x="2.8" y="6.4" width="18.4" height="11.2" rx="2.6"/><path d="M2.8 12.6h18.4"/><path d="M6.6 15.9h3.6"/><circle cx="17.5" cy="15.9" r="0.85" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6.5 3.6h6.6l4.4 4.4v12.4H6.5z"/><path d="M13 3.6v4.6h4.5"/><path d="M9.4 13h5.2M9.4 16.6h5.2"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect x="3.4" y="4.8" width="17.2" height="14.4" rx="2.4"/><circle cx="8.8" cy="9.8" r="1.5"/><path d="m4.6 17.4 4.5-4.2 3.3 2.9 2.6-2.3 4.4 4"/></symbol>
+<symbol id="i-video" viewBox="0 0 24 24"><rect x="3.2" y="5.6" width="12.8" height="12.8" rx="2.4"/><path d="m16 10.6 4.8-2.6v8l-4.8-2.6"/></symbol>
+<symbol id="i-audio" viewBox="0 0 24 24"><path d="M9.6 17.4a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4Z"/><path d="M12.3 14.7V5.9l6.9 1.6v6.4"/><path d="M19.2 11.7a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6Z"/></symbol>
+  <symbol id="i-apps" viewBox="0 0 24 24"><rect x="3.6" y="3.6" width="7.2" height="7.2" rx="2"/><rect x="13.2" y="3.6" width="7.2" height="7.2" rx="2"/><rect x="3.6" y="13.2" width="7.2" height="7.2" rx="2"/><rect x="13.2" y="13.2" width="7.2" height="7.2" rx="2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.2 5.5 6v6.1c0 4.1 2.7 7.3 6.5 8.7 3.8-1.4 6.5-4.6 6.5-8.7V6L12 3.2Z"/><path d="m9 12.2 2.1 2.1L15.2 10"/></symbol>
+  <symbol id="i-term" viewBox="0 0 24 24"><rect x="3.5" y="4.8" width="17" height="14.4" rx="2.4"/><path d="m7.6 9.6 3 2.6-3 2.6"/><path d="M12.8 15h3.6"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15"/><path d="M9.6 7V5.2h4.8V7"/><path d="M6.6 7l1 12.2h8.8L17.4 7"/><path d="M10.4 10.6v5.6M13.6 10.6v5.6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M10.6 5.4 4.4 12l6.2 6.6"/><path d="M4.9 12h14.7"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M5.4 10.6 12 4.4l6.6 6.2"/><path d="M12 4.9v14.7"/></symbol>
+</svg>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 32 32" fill="none">
+        <defs>
+          <linearGradient id="bmBody" x1="16" y1="2" x2="16" y2="30" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#ffffff"/><stop offset="1" stop-color="#e0e9f4"/>
+          </linearGradient>
+          <linearGradient id="bmRing" x1="16" y1="8.2" x2="16" y2="24.6" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#454e5d"/><stop offset="1" stop-color="#1c2330"/>
+          </linearGradient>
+        </defs>
+        <rect x="1" y="1" width="30" height="30" rx="8.6" fill="url(#bmBody)" stroke="#111927" stroke-opacity=".18"/>
+        <circle cx="16" cy="16.4" r="7.55" stroke="url(#bmRing)" stroke-width="1.24"/>
+        <circle cx="16" cy="16.4" r="3.92" stroke="#cbd3df" stroke-width=".58"/>
+        <circle cx="16" cy="8.85" r="1.02" fill="#12b3a2"/>
+      </svg>
+    </span>
+    <span class="brand-text">NOVA<i>启动器</i></span>
+  </div>
+
+  <div class="searchwrap">
+    <label class="search" for="q">
+      <svg class="ic"><use href="#i-search"/></svg>
+      <input id="q" type="text" autocomplete="off" spellcheck="false" placeholder="搜索应用、发布者或路径">
+      <button class="clear" id="clear" type="button" aria-label="清除">
+        <svg class="ic"><use href="#i-close"/></svg>
+      </button>
+      <kbd>/</kbd>
+    </label>
+  </div>
+
+  <div class="toolbar">
+    <button class="icon-btn" id="spaceBtn" title="空间与清理">
+      <svg class="ic"><use href="#i-disk"/></svg>
+    </button>
+    <button class="sb-scan top-scan" id="sbScanBtn" type="button" title="扫描当前界面" hidden>
+      <svg class="ic"><use href="#i-refresh"/></svg><span>扫描</span>
+    </button>
+    <div class="seg" role="group" aria-label="视图">
+      <button class="seg-btn on" data-view="grid" title="网格"><svg class="ic"><use href="#i-grid"/></svg></button>
+      <button class="seg-btn" data-view="list" title="列表"><svg class="ic"><use href="#i-list"/></svg></button>
+    </div>
+    <div class="winbtns" aria-label="窗口">
+      <button class="winbtn" data-win="min" title="最小化" aria-label="最小化">
+        <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2.4 5h5.2" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
+      </button>
+      <button class="winbtn" data-win="max" title="最大化" aria-label="最大化">
+        <svg viewBox="0 0 10 10" aria-hidden="true"><rect x="2.4" y="2.4" width="5.2" height="5.2" rx="0.6" fill="none" stroke="currentColor" stroke-width="1.1"/></svg>
+      </button>
+      <button class="winbtn close" data-win="close" title="关闭" aria-label="关闭">
+        <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2.9 2.9l4.2 4.2M7.1 2.9L2.9 7.1" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+  <aside class="rail">
+    <div class="rail-group rail-block" data-fold="sw">
+      <button class="rail-label rail-label-big foldable" type="button" data-foldkey="sw">
+        <svg class="block-glyph" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-apps"/></svg>
+        <span>软件</span><em id="c-apps-all">–</em>
+        <svg class="fold-chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 2l4 3-4 3" stroke="currentColor" stroke-width="1.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="rail-cap adv-only" id="capBrowse"><span>浏览</span></div>
+      <button class="nav on" data-filter="all"><span>全部应用</span><em id="c-all">–</em></button>
+      <button class="nav" data-filter="recent"><span>最近使用</span><em id="c-recent">–</em></button>
+      <button class="nav" data-filter="frequent"><span>常用</span><em id="c-freq">–</em></button>
+      <button class="nav" data-filter="pinned"><span>已固定</span><em id="c-pin">–</em></button>
+      <button class="nav uninstall" data-filter="uninstall"><span>卸载与维护</span><em id="c-unins">–</em></button>      <div class="rail-sub rail-sub-cat" id="catLabel">
+        <b id="catName">自动分类</b>
+        <button class="rail-sw" id="railAutoCat" type="button" role="switch" aria-checked="true" title="自动分类开关"><i></i></button>
+        <i id="catNote">按名称与发布者判定，可能不准确</i>
+      </div>
+      <div class="rail-cap adv-only" id="capCat"><span>分类</span><em id="capCatN">—</em></div>
+      <div id="catGroup" class="rail-sublist"></div>
+      <button class="nav add-nav" id="addCatBtn" type="button" hidden><span>新建分类</span><em>＋</em></button>
+      <div class="cat-new" id="catNewRow" hidden><input id="catNew" maxlength="20" placeholder="分类名称，回车确定" autocomplete="off" /></div>
+    </div>
+
+    <div class="rail-group rail-block" data-fold="doc">
+      <button class="rail-label rail-label-big foldable" type="button" data-foldkey="doc">
+        <svg class="block-glyph" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-doc"/></svg>
+        <span>文档</span><em id="c-docs-all">–</em>
+        <svg class="fold-chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 2l4 3-4 3" stroke="currentColor" stroke-width="1.1" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="rail-cap adv-only" id="capDoc"><span>文档类型</span></div>
+      <button class="nav" data-doc="all"><span>全部文档</span><em id="c-docs">–</em></button>
+      <button class="nav" data-doc="word"><span>Word</span><em id="c-doc-word">–</em></button>
+      <button class="nav" data-doc="ppt"><span>PPT</span><em id="c-doc-ppt">–</em></button>
+      <button class="nav" data-doc="excel"><span>表格</span><em id="c-doc-excel">–</em></button>
+      <button class="nav" data-doc="pdf"><span>PDF</span><em id="c-doc-pdf">–</em></button>
+      <button class="nav" data-doc="text"><span>文本</span><em id="c-doc-text">–</em></button>
+    </div>
+
+    <button class="rail-label rail-label-big rail-extra" id="railImages" type="button" data-media="image">
+      <svg class="block-glyph" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-image"/></svg>
+      <span>图片</span><em id="c-images">–</em>
+    </button>
+
+    <button class="rail-label rail-label-big rail-extra" id="railVideos" type="button" data-media="video">
+      <svg class="block-glyph" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-video"/></svg>
+      <span>视频</span><em id="c-videos">–</em>
+    </button>
+
+    <button class="rail-label rail-label-big rail-extra" id="railAudio" type="button" data-media="audio">
+      <svg class="block-glyph" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-audio"/></svg>
+      <span>音频</span><em id="c-audio">–</em>
+    </button>
+
+    <button class="rail-label rail-label-big rail-extra" id="railFolders" type="button" data-folders="1">
+      <svg class="block-glyph" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-folder"/></svg>
+      <span>文件</span><em id="c-folders">–</em>
+    </button>
+
+    <button class="rail-label rail-label-big rail-space adv-only" id="railSpace" type="button">
+      <svg class="block-glyph" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-disk"/></svg>
+      <span>存储</span><em id="c-space">–</em>
+    </button>
+
+    <div class="rail-foot">
+      <div class="sync">
+        <span class="dot" id="syncDot"></span>
+        <div class="sync-txt">
+          <b id="syncLabel">自动同步中</b>
+          <small id="syncMeta">正在读取本机软件…</small>
+        </div>
+      </div>
+      <div class="foot-row">
+        <button class="ghost" id="footScan" type="button">扫描软件</button>
+        <button class="ghost" id="openData" type="button" hidden>数据目录</button>
+        <button class="ghost" id="navSettings" type="button">设置</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="progress" id="progress" hidden><i></i></div>
+
+    <div class="head">
+      <div class="head-left">
+        <h1 id="title">全部应用</h1>
+        <span class="pill" id="count">—</span>
+      </div>
+      <div class="head-right">
+        <button class="add-entry" id="addEntry" type="button" title="添加网页 / 文件夹 / 命令 / 场景">
+          <i>＋</i><span>添加</span>
+        </button>
+        <div class="sort" id="sortChip">
+          <button data-sort="smart" class="on">智能排序</button>
+          <button data-sort="name">名称</button>
+          <button data-sort="recent">最近使用</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="advbar" id="advBar" hidden>
+      <div class="advbar-left">
+        <span class="adv-scope" id="advScope"><i>库</i><b>全部应用</b></span>
+        <span class="advbar-sep" aria-hidden="true"></span>
+        <button class="advstat" type="button" data-goto="all"><b id="advAll">–</b><span>全部</span></button>
+        <button class="advstat" type="button" data-goto="pinned"><b id="advPin">–</b><span>已固定</span></button>
+        <button class="advstat" type="button" data-goto="recent"><b id="advRecent">–</b><span>最近</span></button>
+        <button class="advstat" type="button" data-goto="uninstall"><b id="advUnins">–</b><span>卸载项</span></button>
+        <span class="advbar-sep" aria-hidden="true"></span>
+        <button class="advsw" id="advAutoCat" type="button" role="switch" aria-checked="true" title="自动分类开关：按名称与发布者判定，可能不准确">
+          <span>自动分类</span><i></i>
+        </button>
+      </div>
+      <div class="advbar-right">
+        <div class="advseg" id="advGroup" role="group" aria-label="分组">
+          <button type="button" data-group="none">平铺</button>
+          <button type="button" data-group="cat">分类</button>
+        </div>
+        <div class="advseg" id="advDensity" role="group" aria-label="密度">
+          <button type="button" data-density="comfy">宽松</button>
+          <button type="button" data-density="normal">标准</button>
+          <button type="button" data-density="dense">紧凑</button>
+        </div>
+        <div class="advseg" id="advView" role="group" aria-label="视图">
+          <button type="button" data-view="grid">网格</button>
+          <button type="button" data-view="list">列表</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="advbar adv-only" id="advDocBar" hidden>
+      <div class="advbar-left">
+        <span class="adv-scope" id="advDocScope"><i>库</i><b>文档</b></span>
+        <span class="advbar-sep" aria-hidden="true"></span>
+        <div class="docchips" id="advDocChips">
+          <button type="button" class="docchip" data-docchip="all">全部文档<em id="advDocAll">–</em></button>
+          <button type="button" class="docchip" data-docchip="word">Word<em id="advDocWord">–</em></button>
+          <button type="button" class="docchip" data-docchip="ppt">PPT<em id="advDocPpt">–</em></button>
+          <button type="button" class="docchip" data-docchip="excel">Excel<em id="advDocXls">–</em></button>
+          <button type="button" class="docchip" data-docchip="pdf">PDF<em id="advDocPdf">–</em></button>
+          <button type="button" class="docchip" data-docchip="text">Text<em id="advDocTxt">–</em></button>
+        </div>
+      </div>
+      <div class="advbar-right">
+        <div class="fsseg" id="docView" role="group" aria-label="查看方式">
+          <button type="button" data-fsview="grid" title="大图标">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"/></svg>
+          </button>
+          <button type="button" data-fsview="list" title="详细信息">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-list"/></svg>
+          </button>
+        </div>
+        <span class="advbar-note" id="advDocNote">—</span>
+      </div>
+    </div>
+
+    <div class="advbar adv-only catrail-bar" id="advCatRail" hidden>
+      <div class="catrail" id="catRailInner"></div>
+      <span class="crail-thumb" id="crailThumb" hidden title="当前分类"></span>
+    </div>
+
+    <div class="tagbar adv-only" id="tagBar" hidden>
+      <div class="tagchips" id="tagChips"></div>
+    </div>
+
+    <div class="advhead" id="advHead" hidden>
+      <span>名称</span><span>位置</span><span>版本</span><span>次数</span>
+    </div>
+
+    <div class="fsbar" id="fsBar" hidden>
+      <button class="fsnav" id="fsUp" type="button" title="上一级">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back"/></svg>
+      </button>
+      <div class="fscrumbs" id="fsCrumbs"></div>
+      <div class="fsbar-right">
+        <div class="fsseg" id="fsView" role="group" aria-label="查看方式">
+          <button type="button" data-fsview="grid" title="大图标">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"/></svg>
+          </button>
+          <button type="button" data-fsview="list" title="详细信息">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-list"/></svg>
+          </button>
+        </div>
+        <span class="fsnote" id="fsNote"></span>
+        <button class="fsnav" id="fsRefresh" type="button" title="刷新">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-refresh"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="fsplaces" id="fsPlaces" hidden></div>
+
+    <div id="mcatRow" class="foldrow mcatrow" hidden></div>
+    <div id="foldRow" class="foldrow" hidden></div>
+
+    <section id="grid" class="grid" data-view="grid" aria-live="polite"></section>
+    <div id="empty" class="empty" hidden>
+      <div class="empty-glyph"><svg class="ic"><use href="#i-search"/></svg></div>
+      <h2 id="emptyTitle">未找到匹配的应用</h2>
+      <p id="emptyText">请更换关键词，或在设置中开启「显示工具与组件」。</p>
+    </div>
+
+    <section id="space" class="space" hidden>
+      <div class="space-head">
+        <div class="crumbs" id="spCrumbs"></div>
+        <div class="space-tools">
+          <input class="sp-find" id="spFind" type="search" autocomplete="off" placeholder="在当前磁盘中检索文件或文件夹" />
+          <button class="mini" id="spCleanBtn" type="button">清理建议</button>
+          <button class="mini" id="spView" type="button">地图</button>
+          <button class="mini" id="spOpen" type="button">打开文件夹</button>
+        </div>
+      </div>
+      <div class="sp-drives" id="driveChips"></div>
+      <div class="space-body">
+        <div class="space-map">
+          <div class="scan-wrap" id="spScan" hidden></div>
+          <div class="treemap" id="spTree"></div>
+          <div class="sp-list" id="spList" hidden></div>
+          <div class="map-note" id="spNote"></div>
+        </div>
+        <aside class="space-side" id="spSide"></aside>
+      </div>
+      <div class="clean-wrap" id="spClean" hidden></div>
+    </section>
+
+    <section id="settingsPage" class="settings-page" hidden>
+      <div class="st-cols">
+        <div class="st-col">
+          <div class="st-card">
+            <div class="st-card-head"><span class="st-head-main"><b>外观</b><small>主题</small></span></div>
+            <div class="st-line st-line-col" id="stdThemeRow" hidden>
+              <span>主题<small>六套静面材质，同一浅底、深字，只换材质与主色</small></span>
+              <div class="themes" id="optStdTheme">
+            <button type="button" class="theme adv-theme" data-val="golddark"><i></i><span>墨鎏金</span></button>
+            <button type="button" class="theme adv-theme" data-val="goldwhite"><i></i><span>霜烫金</span></button>
+            <button type="button" class="theme adv-theme" data-val="diamond"><i></i><span>曜钻白</span></button>
+            <button type="button" class="theme adv-theme" data-val="jade"><i></i><span>玉髓青</span></button>
+            <button type="button" class="theme adv-theme" data-val="watch"><i></i><span>英伦表</span></button>
+            <button type="button" class="theme adv-theme" data-val="moon"><i></i><span>月相盘</span></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="st-card">
+            <div class="st-card-head">
+              <span class="st-head-main"><b>分类</b><small>侧栏分类的判定方式</small></span>
+              <button class="st-head-act" id="optManageCustom" type="button">管理分类</button>
+            </div>
+            <label class="switch-row">
+              <span><b>自动分类</b><small>按名称与发布者推断归类，判定可能不准确；关闭后侧栏改用你在侧栏新建的分类</small></span>
+              <input type="checkbox" id="optAutoCat"><i class="sw"></i>
+            </label>
+          </div>
+
+          <div class="st-card">
+            <div class="st-card-head"><span class="st-head-main"><b>数据与退出</b><small>配置、缓存与图标均保存在本机</small></span></div>
+            <div class="st-line">
+              <span id="stDataDir">数据目录 —</span>
+              <button class="mini" id="optOpenData" type="button">打开</button>
+            </div>
+            <div class="st-line">
+              <span>退出 Nova<small>关闭启动器与后台扫描</small></span>
+              <button class="mini danger" id="optQuit" type="button">退出</button>
+            </div>
+          </div>
+
+          <div class="st-card">
+            <div class="st-card-head"><span class="st-head-main"><b>声音</b><small>播放走的是系统默认输出设备；WAV 可走高保真独占直推</small></span></div>
+            <div class="st-line">
+              <span>输出设备<small id="stAudioDev">读取中…</small></span>
+              <span class="st-ver" id="stAudioVol">—</span>
+            </div>
+            <div class="st-line">
+              <span>播放没声音<small>把"正在出声却被静音或音量 0"的会话恢复过来</small></span>
+              <button class="mini solid" id="optAudioFix" type="button">修复声音</button>
+            </div>
+            <div class="st-line">
+              <span>高保真独占<small>播放器上的波形开关：WAV 原样位流直推声卡，绕开系统混音器——独占期间音量合成器里不会有 Nova 这一条，音量用播放器上的推子</small></span></div>
+            <div class="st-line">
+              <span>音量合成器<small>视频和界面里的声音那条会显示成“Nova 启动器”，可以单独拖它的滑块</small></span></div>
+          </div>
+
+          <div class="st-card">
+            <div class="st-card-head"><span class="st-head-main"><b>关于与更新</b><small>版本信息与离线更新包</small></span></div>
+            <div class="st-line">
+              <span>当前版本<small><span id="stBuild">构建时间 —</span></small></span>
+              <span class="st-ver" id="stVersion">—</span>
+            </div>
+            <div class="st-line">
+              <span>程序目录<small id="stAppDir">—</small></span>
+              <button class="mini" id="optOpenAppDir" type="button">打开</button>
+            </div>
+            <div class="st-line st-line-col">
+              <span>更新<small>选择他人发来的 Nova 更新包（.zip），确认后程序将自动替换文件并重启</small></span>
+              <div class="st-upd">
+                <button class="mini" id="optUpdPick" type="button">选择更新包</button>
+                <button class="mini solid" id="optUpdApply" type="button" disabled>安装并重启</button>
+                <span class="st-upd-name" id="stUpdName">未选择更新包</span>
+              </div>
+              <small class="st-note" id="stUpdNote">更新包由版本发布者提供，安装前会校验包内版本与完整性。</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="st-col">
+          <div class="st-card">
+            <div class="st-card-head">
+              <span class="st-head-main"><b>扫描</b><small>何时重新扫描本机软件</small></span>
+              <button class="st-head-act" id="optScanNow" type="button">立即扫描</button>
+            </div>
+            <label class="switch-row">
+              <span><b>自动扫描</b><small>按设定间隔在后台检测新安装或更新后的软件</small></span>
+              <input type="checkbox" id="optAutoScan"><i class="sw"></i>
+            </label>
+            <div class="st-line st-line-col">
+              <span>扫描间隔</span>
+              <div class="chips" id="scanChannels">
+                <button class="chip" type="button" data-interval="60">1 分钟</button>
+                <button class="chip" type="button" data-interval="300">5 分钟</button>
+                <button class="chip" type="button" data-interval="900">15 分钟</button>
+                <button class="chip" type="button" data-interval="1800">30 分钟</button>
+                <button class="chip" type="button" data-interval="3600">1 小时</button>
+                <button class="chip" type="button" data-interval="21600">6 小时</button>
+                <button class="chip" type="button" data-interval="86400">每天</button>
+              </div>
+              <small class="st-note" id="scanLast">上次扫描 —</small>
+            </div>
+          </div>
+
+          <div class="st-card">
+            <div class="st-card-head">
+              <span class="st-head-main"><b>桌面整理</b><small>将桌面快捷方式统一收纳至本页</small></span>
+              <button class="st-head-act" id="optDeskScan" type="button">重新统计</button>
+            </div>
+            <div class="st-line">
+              <span>桌面快捷方式<small id="stDeskNote">只统计 .lnk；桌面上的文件、文件夹和网页链接都不动</small></span>
+              <span class="st-ver" id="stDeskCount">—</span>
+            </div>
+            <div class="st-line st-line-col">
+              <span>一键清理<small>全部移到系统回收站，随时可以还原</small></span>
+              <div class="st-upd">
+                <button class="mini" id="optDeskList" type="button">看清单</button>
+                <button class="mini solid" id="optDeskClean" type="button">一键清理</button>
+              </div>
+            </div>
+            <div class="st-desklist" id="stDeskList" hidden></div>
+          </div>
+
+          <div class="st-card">
+            <div class="st-card-head">
+              <span class="st-head-main"><b>侧栏顺序</b><small>左侧各版块的上下排列</small></span>
+              <button class="st-head-act" id="optOrderReset" type="button">恢复默认</button>
+            </div>
+            <div class="st-order" id="stOrder"></div>
+          </div>
+
+          <div class="st-card">
+            <div class="st-card-head"><span class="st-head-main"><b>内容与图标</b><small>条目的显示范围与图标提取</small></span></div>
+            <label class="switch-row">
+              <span><b>紧凑视图</b><small>同屏显示更多应用</small></span>
+              <input type="checkbox" id="optDense"><i class="sw"></i>
+            </label>
+            <label class="switch-row">
+              <span><b>显示工具与组件</b><small>运行库、驱动、更新器等低优先级条目</small></span>
+              <input type="checkbox" id="optLow"><i class="sw"></i>
+            </label>
+            <div class="st-line">
+              <span><span id="iconFixInfo">图标全部正常</span><small>重新提取约需 1 分钟，期间可继续使用</small></span>
+              <span class="bg-acts">
+                <button class="mini" id="optFixIcons" type="button">修复</button>
+                <button class="mini" id="optFixAll" type="button">重新提取</button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <input type="file" id="bgFile" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden>
+    </section>
+
+    <div id="skeleton" class="grid skeleton" data-view="grid">
+      <div class="sk-card"></div><div class="sk-card"></div><div class="sk-card"></div>
+      <div class="sk-card"></div><div class="sk-card"></div><div class="sk-card"></div>
+      <div class="sk-card"></div><div class="sk-card"></div><div class="sk-card"></div>
+      <div class="sk-card"></div><div class="sk-card"></div><div class="sk-card"></div>
+    </div>
+  </main>
+</div>
+
+<section class="sbt-out off" id="sbTermOut" aria-label="PowerShell 输出">
+  <div class="sbt-head">
+    <span class="sbt-title"><svg class="ic"><use href="#i-term"/></svg>PowerShell</span>
+    <button class="icon-btn small" id="sbtClose" type="button" aria-label="收起"><svg class="ic"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="term-log" id="termLog"></div>
+</section>
+
+<footer class="statusbar">
+  <div class="sb-left">
+    <span id="sbIndex">已索引 —</span>
+    <span class="sep"></span>
+    <span id="sbScan">尚未扫描</span>
+  </div>
+  <div class="sb-right">
+    <button class="sb-term-open adv-only" id="sbTermOpen" type="button" title="打开 PowerShell 命令" aria-label="打开 PowerShell 命令">&#62;_</button>
+    <form class="sb-term off" id="sbTermForm" autocomplete="off">
+      <span class="sb-term-ps">PS</span>
+      <input id="sbTerm" type="text" spellcheck="false" placeholder="输入 PowerShell 命令，回车执行" aria-label="PowerShell 命令">
+    </form>
+  </div>
+</footer>
+
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="drawer-head">
+    <img id="dIcon" alt="">
+    <div class="drawer-title">
+      <h2 id="dName">—</h2>
+      <div class="d-sub"><span id="dCat">—</span><span class="dotsep"></span><span id="dVer">—</span></div>
+    </div>
+    <button class="icon-btn small" id="dClose" aria-label="关闭"><svg class="ic"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="drawer-actions">
+    <button class="primary" id="dLaunch"><svg class="ic"><use href="#i-play"/></svg>启动</button>
+    <button class="secondary" id="dReveal"><svg class="ic"><use href="#i-folder"/></svg>位置</button>
+    <button class="secondary" id="dAdmin" title="以管理员身份启动"><svg class="ic"><use href="#i-shield"/></svg>管理员启动</button>
+    <button class="secondary icon-only" id="dPin" title="固定"><svg class="ic"><use href="#i-pin"/></svg></button>
+  </div>
+  <dl class="meta" id="dMeta"></dl>
+  <div class="drawer-block" id="dVariantsWrap" hidden>
+    <div class="block-label">其它版本</div>
+    <div id="dVariants" class="variants"></div>
+  </div>
+  <div class="drawer-block" id="dHistoryWrap" hidden>
+    <div class="block-label">路径变更记录</div>
+    <ol id="dHistory" class="history"></ol>
+  </div>
+  <div class="drawer-block">
+    <button class="link-danger" id="dHide">从列表中隐藏</button>
+  </div>
+</aside>
+
+<div class="menu" id="menu" hidden></div>
+
+<div class="cm-pop" id="cmPop" hidden>
+  <div class="cm-head">
+    <b>分类管理</b>
+    <button class="icon-btn small" id="cmClose" type="button" aria-label="关闭"><svg class="ic"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="cm-body" id="cmBody"></div>
+  <div class="cm-foot" hidden>
+    <input id="cmNewSec" type="text" maxlength="20" placeholder="新分区名称，如「工作」「游戏」">
+    <button id="cmAddSec" type="button">新建分区</button>
+  </div>
+</div>
+
+<div class="pv-stage" id="pvStage" hidden>
+  <video id="pvVideo" playsinline></video>
+  <button class="pv-stage-close" id="pvStageClose" type="button" aria-label="关闭视频">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"/></svg>
+  </button>
+  <div class="pv-ctl" id="pvCtl">
+    <button class="pv-cic" id="vPlay" type="button" title="播放 / 暂停（空格）" aria-label="播放">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path id="vPlayIcon" d="M8 5.2 19 12 8 18.8z"/></svg>
+    </button>
+    <span class="pv-ctime" id="vCur">0:00</span>
+    <div class="pv-track" id="vTrack"><i id="vFill"></i><s id="vKnob"></s></div>
+    <span class="pv-ctime" id="vDur">0:00</span>
+    <button class="pv-cic" id="vMute" type="button" title="静音" aria-label="静音">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 9.4h3.1L12 6v12l-4.3-3.4H4.6z"/><path d="M15.3 9.2a4 4 0 0 1 0 5.6"/><path d="M17.9 6.8a7.4 7.4 0 0 1 0 10.4"/></svg>
+    </button>
+    <div class="pv-vol pv-cvol">
+      <div class="pv-vtrack" id="vVolTrack" title="音量"><i id="vVolFill"></i></div>
+    </div>
+    <button class="pv-cic" id="vLoop" type="button" title="循环播放" aria-label="循环">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9.5A3.5 3.5 0 0 1 8 6h9.5"/><path d="m15.4 3.9 2.6 2.1-2.6 2.1"/><path d="M19.5 14.5A3.5 3.5 0 0 1 16 18H6.5"/><path d="m8.6 20.1-2.6-2.1 2.6-2.1"/></svg>
+    </button>
+  </div>
+</div>
+
+<div class="player" id="player" hidden>
+  <audio id="pvAudio" preload="metadata"></audio>
+  <div class="pv-left">
+    <img class="pv-cover" id="pvCover" alt="">
+    <div class="pv-meta">
+      <b id="pvTitle">—</b>
+      <small id="pvSub">—</small>
+    </div>
+  </div>
+  <div class="pv-mid">
+    <div class="pv-row">
+      <button class="pv-ic" id="pvPrev" type="button" title="上一首" aria-label="上一首">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 5.5v13"/><path d="M19 5.8v12.4L9 12z"/></svg>
+      </button>
+      <button class="pv-ic pv-main" id="pvPlay" type="button" title="播放 / 暂停（空格）" aria-label="播放">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path id="pvPlayIcon" d="M8 5.2 19 12 8 18.8z"/></svg>
+      </button>
+      <button class="pv-ic" id="pvNext" type="button" title="下一首" aria-label="下一首">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 5.5v13"/><path d="M5 5.8v12.4L15 12z"/></svg>
+      </button>
+    </div>
+    <div class="pv-seek">
+      <span class="pv-time" id="pvCur">0:00</span>
+      <div class="pv-track" id="pvTrack"><i id="pvFill"></i><s id="pvKnob"></s></div>
+      <span class="pv-time" id="pvDur">0:00</span>
+    </div>
+  </div>
+  <div class="pv-right">
+    <button class="pv-ic pv-mode" id="pvLoop" type="button" title="播放模式：列表循环" aria-label="播放模式">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9.5A3.5 3.5 0 0 1 8 6h9.5"/><path d="m15.4 3.9 2.6 2.1-2.6 2.1"/><path d="M19.5 14.5A3.5 3.5 0 0 1 16 18H6.5"/><path d="m8.6 20.1-2.6-2.1 2.6-2.1"/></svg>
+    </button>
+    <button class="pv-ic pv-hifi" id="pvHifi" type="button" title="高保真独占：开（WASAPI 直推原样位流）" aria-label="高保真独占">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.2 13.6v-3.2"/><path d="M6.6 17.2V6.8"/><path d="M10 19.6V4.4"/><path d="M13.4 16.4V7.6"/><path d="M16.8 14.6V9.4"/><path d="M20.2 12.9v-1.8"/></svg>
+    </button>
+    <div class="pv-vol">
+      <button class="pv-ic" id="pvMute" type="button" title="静音" aria-label="静音">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 9.4h3.1L12 6v12l-4.3-3.4H4.6z"/><path d="M15.3 9.2a4 4 0 0 1 0 5.6"/><path d="M17.9 6.8a7.4 7.4 0 0 1 0 10.4"/></svg>
+      </button>
+      <div class="pv-vtrack" id="pvVolTrack" title="音量（独占直推时调的是系统输出音量）"><i id="pvVolFill"></i></div>
+    </div>
+    <button class="pv-ic" id="pvClose" type="button" title="关闭播放器" aria-label="关闭">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.6 6.6 10.8 10.8M17.4 6.6 6.6 17.4"/></svg>
+    </button>
+  </div>
+</div>
+
+<div class="hifi-ask" id="hifiAsk" hidden>
+  <span class="ha-ic" aria-hidden="true">
+    <svg viewBox="0 0 24 24"><path d="M3.2 13.6v-3.2"/><path d="M6.6 17.2V6.8"/><path d="M10 19.6V4.4"/><path d="M13.4 16.4V7.6"/><path d="M16.8 14.6V9.4"/><path d="M20.2 12.9v-1.8"/></svg>
+  </span>
+  <div class="ha-txt">
+    <b id="haTitle">这条是无损音频</b>
+    <small id="haSub">要不要走独占直推？独占时别的软件会没声音</small>
+  </div>
+  <div class="ha-acts">
+    <button type="button" class="ha-b ha-hi" id="haHi">独占直推</button>
+    <button type="button" class="ha-b" id="haNorm">普通播放</button>
+    <label class="ha-rm" title="记住本次选择，不再询问"><input type="checkbox" id="haRemember"><i></i>记住</label>
+  </div>
+</div>
+
+<div id="foldPick" class="foldpick" hidden></div>
+<div id="toasts" class="toasts"></div>
+
+<!-- 图片查看器：页面内直接看原图，4K 就按 4K 解码，不交给系统 -->
+<div class="iv" id="iv" hidden>
+  <div class="iv-top">
+    <div class="iv-meta">
+      <b id="ivName">—</b>
+      <span id="ivInfo">—</span>
+    </div>
+    <div class="iv-tools">
+      <button type="button" class="iv-btn" id="ivZoomOut" title="缩小">−</button>
+      <span class="iv-pct" id="ivPct">100%</span>
+      <button type="button" class="iv-btn" id="ivZoomIn" title="放大">＋</button>
+      <button type="button" class="iv-btn" id="ivFit" title="适应窗口（0）">适应</button>
+      <button type="button" class="iv-btn" id="ivOne" title="按原图 1:1 显示（1）">1:1</button>
+      <button type="button" class="iv-btn" id="ivClose" title="关闭（Esc）">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.6 6.6 10.8 10.8M17.4 6.6 6.6 17.4"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="iv-stage" id="ivStage">
+    <img id="ivImg" alt="" draggable="false" />
+  </div>
+  <button type="button" class="iv-prev" id="ivPrev" title="上一张（←）">‹</button>
+  <button type="button" class="iv-next" id="ivNext" title="下一张（→）">›</button>
+  <div class="iv-loading" id="ivLoading" hidden>正在解码原图…</div>
+</div>
+
+<script src="/app.js"></script>
+
+<!-- ===== v300 聚合层：命令栏 / 添加条目 / 标签 / 场景 ===== -->
+<div class="palette" id="palette" hidden>
+  <div class="pal-scrim" id="palScrim"></div>
+  <div class="pal" role="dialog" aria-label="命令栏">
+    <div class="pal-in">
+      <svg class="ic"><use href="#i-search"/></svg>
+      <input id="palQ" type="text" autocomplete="off" spellcheck="false"
+             placeholder="搜索软件、我的条目、文件、页面…（输入 > 执行命令）">
+      <kbd>Esc</kbd>
+    </div>
+    <div class="pal-list" id="palList"></div>
+    <div class="pal-foot">
+      <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+      <span><kbd>↵</kbd> 打开</span>
+      <span><kbd>Ctrl</kbd>+<kbd>K</kbd> 呼出</span>
+    </div>
+  </div>
+</div>
+
+<div class="dlg" id="addDlg" hidden>
+  <div class="dlg-scrim" data-dlg-close="1"></div>
+  <div class="dlg-panel" role="dialog" aria-label="添加条目">
+    <div class="dlg-head"><b id="addTitle">添加条目</b><button class="dlg-x" type="button" data-dlg-close="1">×</button></div>
+    <div class="dlg-tabs" id="addTabs">
+      <button type="button" data-kind="url" class="on">网页</button>
+      <button type="button" data-kind="folder">文件夹</button>
+      <button type="button" data-kind="file">文件</button>
+      <button type="button" data-kind="script">命令</button>
+      <button type="button" data-kind="scene">场景</button>
+    </div>
+    <div class="dlg-body">
+      <label class="dlg-row"><span>名称</span><input id="addName" type="text" placeholder="留空自动取"></label>
+      <label class="dlg-row" id="addTargetRow"><span>地址</span>
+        <span class="dlg-inline">
+          <input id="addTarget" type="text" placeholder="example.com">
+          <button type="button" class="dlg-pick" id="addPick">浏览…</button>
+        </span>
+      </label>
+      <label class="dlg-row" id="addArgsRow" hidden><span>参数</span><input id="addArgs" type="text" placeholder="可选"></label>
+      <label class="dlg-row"><span>备注</span><input id="addNote" type="text" placeholder="可选"></label>
+      <div class="dlg-row dlg-scene" id="addSceneRow" hidden>
+        <span>包含</span>
+        <div class="dlg-scenebox" id="addSceneList"></div>
+      </div>
+      <label class="dlg-row"><span>分类</span><input id="addCat" type="text" placeholder="默认「我的」"></label>
+      <div class="dlg-hint" id="addHint"></div>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="mini" data-dlg-close="1">取消</button>
+      <button type="button" class="mini solid" id="addSave">添加</button>
+    </div>
+  </div>
+</div>
+
+<div class="dlg" id="tagDlg" hidden>
+  <div class="dlg-scrim" data-dlg-close="1"></div>
+  <div class="dlg-panel small" role="dialog" aria-label="标签">
+    <div class="dlg-head"><b id="tagTitle">标签</b><button class="dlg-x" type="button" data-dlg-close="1">×</button></div>
+    <div class="dlg-body">
+      <label class="dlg-row"><span>标签</span><input id="tagInput" type="text" placeholder="用空格或逗号分隔，最多 8 个"></label>
+      <div class="dlg-hint" id="tagHint">已存在的标签：<i id="tagPool">—</i></div>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="mini" data-dlg-close="1">取消</button>
+      <button type="button" class="mini solid" id="tagSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="dropmask" id="dropMask" hidden><div><b>松手添加</b><span>网址丢进来就是网页应用，文件夹丢进来就是入口</span></div></div>
+
+<script src="/nova3.js"></script>
+<script src="/motion.js"></script>
+</body>
+</html>
