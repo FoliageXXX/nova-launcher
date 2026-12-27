@@ -196,6 +196,30 @@ def _kill_stale_windows(profile: str) -> int:
         return 0
 
 
+def _age_profile(exe: str, profile: str) -> None:
+    """先把全新的内核配置"跑旧"一遍，再开正式窗口。
+
+    配置是全新的时，--app 窗口的导航会被首次运行流程顶掉，页面停在 about:blank：
+    桌面上就是一个带"仅适用于自动测试 / 不受支持的命令行标记"两条提示的空白 Chrome，
+    而且标题还是 127.0.0.1/，按标题认窗口也认不到，于是它一直浮在宿主窗口外面。
+    用一次无界面实例把首次运行该做的事做完，正式窗口就是干净的。
+    """
+    if os.path.exists(os.path.join(profile, "Local State")):
+        return
+    try:
+        subprocess.run(
+            [exe, "--headless", f"--user-data-dir={profile}",
+             "--no-first-run", "--no-default-browser-check",
+             "--disable-gpu", "--disable-extensions", "--no-pings",
+             "--dump-dom", "about:blank"],
+            creationflags=CREATE_NO_WINDOW, stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=40,
+        )
+        _log("prepared a fresh renderer profile")
+    except Exception as exc:  # noqa: BLE001
+        _log(f"profile prepare skipped: {exc}")
+
+
 def open_window(port: int) -> bool:
     exe = _find_browser()
     if not exe:
@@ -213,6 +237,8 @@ def open_window(port: int) -> bool:
         os.makedirs(profile, exist_ok=True)
     _kill_stale_windows(profile)
     _prune_profile()
+    if os.path.isfile(os.path.join(paths.app_dir(), "renderer", "chrome.exe")):
+        _age_profile(exe, profile)
     args = [
         exe,
         f"--app=http://127.0.0.1:{port}/",
@@ -258,6 +284,12 @@ def open_window(port: int) -> bool:
         proc = subprocess.Popen(args, creationflags=CREATE_NO_WINDOW,
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         _BROWSER_PIDS.add(proc.pid)
+        # 页面标题出来之前，靠这次启动的进程号认窗口（否则全新配置首启会认不到）
+        try:
+            from .win32 import set_owner_pids  # noqa: PLC0415
+            set_owner_pids(_BROWSER_PIDS)
+        except Exception as exc:  # noqa: BLE001
+            _log(f"owner pids skipped: {exc}")
         # 音量合成器里显示成 Nova（否则那条只叫 Microsoft Edge）
         try:
             from . import brand  # noqa: PLC0415

@@ -140,8 +140,32 @@ def pick_dir(title: str = "选择文件夹") -> str:
 
 """win32.py 中被替换的窗口层（focus_window / place_window / 宿主窗口 / window_action）。"""
 
-def find_window(title_part: str = "nova", class_name: str = "Chrome_WidgetWin_1") -> int:
-    """按标题找浏览器窗口：先看宿主里的子窗口（收编后它不再是顶层窗口），再找顶层窗口。"""
+def set_owner_pids(pids) -> None:
+    """记下本次启动的内核进程号：窗口标题还没变成页面标题时，靠它认自己的窗口。"""
+    try:
+        _HOST["pids"] = {int(p) for p in pids if p}
+    except Exception:  # noqa: BLE001
+        _HOST["pids"] = set()
+
+
+def _win_pid(hwnd) -> int:
+    pid = wt.DWORD(0)
+    try:
+        _user32.GetWindowThreadProcessId(wt.HWND(hwnd), ctypes.byref(pid))
+    except Exception:  # noqa: BLE001
+        return 0
+    return int(pid.value)
+
+
+def find_window(title_part: str = "nova", class_name: str = "Chrome_WidgetWin_1",
+                pids=None) -> int:
+    """找浏览器窗口：先看宿主里的子窗口（收编后它不再是顶层窗口），再找顶层窗口。
+
+    认窗口有两条路：标题里带 nova，或者窗口属于本次启动的内核进程。
+    全新的内核配置第一次跑时，页面往往还没拿到标题（窗口标题只剩 127.0.0.1/），
+    只按标题找就会一直找不到，于是桌面上就浮着那个带提示条的 Chrome 窗口。
+    """
+    owner = {int(p) for p in (pids if pids is not None else (_HOST.get("pids") or set())) if p}
     found = []
 
     @ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
@@ -150,7 +174,9 @@ def find_window(title_part: str = "nova", class_name: str = "Chrome_WidgetWin_1"
         cls = ctypes.create_unicode_buffer(256)
         _user32.GetWindowTextW(wt.HWND(hwnd), buf, 512)
         _user32.GetClassNameW(wt.HWND(hwnd), cls, 256)
-        if title_part.lower() in buf.value.lower() and (not class_name or cls.value == class_name):
+        if class_name and cls.value != class_name:
+            return True
+        if title_part.lower() in buf.value.lower() or _win_pid(hwnd) in owner:
             found.append(_hwnd_int(hwnd))
         return True
 
@@ -690,8 +716,14 @@ def _page_box(host: int, child: int):
     return box[0] - cx, box[1] - cy, box[2], box[3]
 
 
-def _aligned(host: int, child: int, cw: int, ch: int) -> bool:
-    return _page_box(host, child) == (0, 0, int(cw), int(ch))
+def _aligned(host: int, child: int, cw: int, ch: int, tol: int = 0) -> bool:
+    box = _page_box(host, child)
+    if not box:
+        return False
+    if tol <= 0:
+        return box == (0, 0, int(cw), int(ch))
+    return (abs(box[0]) <= tol and abs(box[1]) <= tol
+            and abs(box[2] - int(cw)) <= tol and abs(box[3] - int(ch)) <= tol)
 
 
 def layout_child(force: bool = False) -> bool:
@@ -705,7 +737,7 @@ def layout_child(force: bool = False) -> bool:
     _, _, cw, ch = _host_client(host)
     if cw <= 0 or ch <= 0:
         return False
-    if not force and _aligned(host, child, cw, ch):
+    if not force and _aligned(host, child, cw, ch, 1):
         return True
     for _ in range(5):
         wr = _rect(child)
@@ -721,19 +753,23 @@ def layout_child(force: bool = False) -> bool:
             l = t = r = b = 0
         nx, ny = -l, -t
         nw, nh = cw + l + r, ch + t + b
+        if (wr[0], wr[1], wr[2], wr[3]) == (nx, ny, nw, nh):
+            break  # 已经推到目标值：再推一次只会让它重画一遍
         _user32.SetWindowPos(
             wt.HWND(child), None, nx, ny, nw, nh,
             _SWP_NOZORDER | _SWP_NOACTIVATE | _SWP_SHOWWINDOW,
         )
         time.sleep(0.05)
-        if _aligned(host, child, cw, ch):
+        # 允许 1px 残差：缩放的屏幕（125%/150%）页面对不齐一个像素，
+        # 之前会在这里每 0.5 秒重推一次窗口，画面就一直在抖。
+        if _aligned(host, child, cw, ch, 1):
             break
     box = _page_box(host, child)
     if box:
         _HOST["page"] = box
         _HOST["page_in_client"] = box
     _HOST["frame"] = {"page": _HOST.get("page"), "client": (cw, ch)}
-    return _aligned(host, child, cw, ch)
+    return _aligned(host, child, cw, ch, 1)
 
 
 def attach_child(force: bool = False) -> bool:
@@ -775,9 +811,23 @@ def sync_window() -> bool:
         _HOST["sig"] = True
         return layout_child(force=True)
     _, _, cw, ch = _host_client(host)
-    if not _aligned(host, child, cw, ch):
-        return layout_child(force=True)
-    return True
+    if _aligned(host, child, cw, ch, 1):
+        _HOST["settle"] = None
+        return True
+    # 同一尺寸连着几轮都对不齐（笔记本 125%/150% 缩放常见），就别再每轮推窗口：
+    # 每推一次内核就要重排重画，画面看上去就是一抖一抖。
+    st = _HOST.get("settle") or {}
+    if st.get("key") == (cw, ch) and st.get("tries", 0) >= 3 and time.time() - st.get("at", 0) < 20:
+        return True
+    ok = layout_child(force=True)
+    if _aligned(host, child, cw, ch, 1):
+        _HOST["settle"] = None
+        return ok
+    tries = (st.get("tries", 0) + 1) if st.get("key") == (cw, ch) else 1
+    _HOST["settle"] = {"key": (cw, ch), "tries": tries, "at": time.time()}
+    if tries == 3:
+        _log(f"page will not settle at {cw}x{ch}, pausing corrections")
+    return ok
 
 
 def apply_window_region(force: bool = False) -> bool:
