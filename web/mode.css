@@ -6009,6 +6009,10 @@ body.mode-advanced.lang-en #advBar .advstat span {
   animation: planSheen 13s linear infinite;
 }
 
+/* 品牌行垂直校准：图标按 30px 方框落在 66px 顶栏的中线上，文字的墨迹比行框高约 3px，
+   于是图标看着偏低。把整段文字压回同一条中线，两者就对齐了（实测图标中心 32.5px）。 */
+.brand-text { top: 2px; }
+
 /* 材质：字面本身就是鎏金渐变；下方那条细线在各主题下都被读成"下划线"，故不画 */
 @keyframes planSheen {
   0% { background-position: 0% 50%; }
