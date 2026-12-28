@@ -665,8 +665,13 @@ class Engine:
                     continue
         return ""
 
-    def _repair(self, app: dict) -> bool:
-        """Find the app again after an update/rename/move and update the record."""
+    def _repair(self, app: dict) -> dict:
+        """Find the app again after an update/rename/move.
+
+        返回 {"state": "healed" | "choice" | "missing", "candidates": [...]}。
+        快捷方式与注册表是唯一答案，可以直接用；按文件名满盘找时同名 exe 往往不止
+        一个（正式版和便携版经常同名），这时不替用户拍板，把完整路径列出来让他选。
+        """
         old_exe = app.get("exe") or ""
         # 1) the Start Menu shortcut knows the truth
         lnk = app.get("lnk") or ""
@@ -675,14 +680,14 @@ class Engine:
             target = (info or {}).get("target") or ""
             if target and os.path.isfile(target):
                 self._apply_move(app, target, info)
-                return True
+                return {"state": "healed", "candidates": [target]}
         # 2) App Paths registry by file name
         base = os.path.basename(old_exe) if old_exe else ""
         if base:
             found = self._app_paths_lookup(base)
             if found:
                 self._apply_move(app, found)
-                return True
+                return {"state": "healed", "candidates": [found]}
         # 3) look for the same exe name around the old location, then in the usual places
         if base:
             roots: list[str] = []
@@ -699,11 +704,37 @@ class Engine:
             local = os.environ.get("LOCALAPPDATA")
             if local:
                 roots.append(os.path.join(local, "Programs"))
-            found = win32.search_exe(base, roots, max_depth=5, time_budget=4.0)
-            if found:
-                self._apply_move(app, found)
-                return True
-        return False
+            hits = win32.search_exe_all(base, roots, max_depth=5, time_budget=4.0)
+            # 去重（大小写/短路径不同但指向同一个文件的情况）
+            uniq: list[str] = []
+            seenkeys = set()
+            for h in hits:
+                k = os.path.normcase(os.path.abspath(h))
+                if k in seenkeys:
+                    continue
+                seenkeys.add(k)
+                uniq.append(h)
+            if len(uniq) == 1:
+                self._apply_move(app, uniq[0])
+                return {"state": "healed", "candidates": uniq}
+            if len(uniq) > 1:
+                # 顺手把「旧目录还在、只是 exe 换了名字」这类情况排在前面
+                old_dir = os.path.normcase(os.path.dirname(old_exe))
+                uniq.sort(key=lambda p: (os.path.normcase(os.path.dirname(p)) != old_dir, p.lower()))
+                return {"state": "choice", "candidates": uniq}
+        return {"state": "missing", "candidates": []}
+
+    def relink(self, app_id: str, exe: str) -> dict:
+        """用户从候选里挑定路径后写回记录。只在文件真的存在时接受。"""
+        path = (exe or "").strip().strip('"')
+        if not path or not os.path.isfile(path):
+            return {"ok": False, "error": "这个路径已经不存在了"}
+        with self.lock:
+            app = self.by_id.get(app_id)
+        if not app:
+            return {"ok": False, "error": "找不到该条目"}
+        self._apply_move(app, path)
+        return {"ok": True, "exe": path}
 
     def _apply_move(self, app: dict, new_exe: str, lnk_info: dict | None = None) -> None:
         old = app.get("exe") or ""
@@ -791,10 +822,25 @@ class Engine:
             return self._run(app, exe, app.get("args") or "", app.get("cwd") or os.path.dirname(exe))
 
         # path is gone: try to heal before bothering the user
-        healed = self._repair(app)
+        rep = self._repair(app)
         exe = app.get("exe") or ""
-        if healed and exe and os.path.isfile(exe):
+        if rep.get("state") == "healed" and exe and os.path.isfile(exe):
             return self._run(app, exe, app.get("args") or "", app.get("cwd") or os.path.dirname(exe), healed=True)
+        if rep.get("state") == "choice":
+            cands = [c for c in (rep.get("candidates") or []) if os.path.isfile(c)]
+            if len(cands) == 1:
+                self._apply_move(app, cands[0])
+                return self._run(app, cands[0], app.get("args") or "",
+                                 app.get("cwd") or os.path.dirname(cands[0]), healed=True)
+            return {
+                "ok": False,
+                "needsPick": True,
+                "appId": app_id,
+                "name": app.get("name") or "",
+                "old": app.get("exe") or app.get("install_dir") or "",
+                "candidates": cands,
+                "error": "找到多个同名程序，请选一个",
+            }
 
         lnk = app.get("lnk") or ""
         if lnk and os.path.isfile(lnk):

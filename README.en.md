@@ -92,7 +92,9 @@ Settings: themes, scanning, desktop tidy-up, updates and quit. Changes apply imm
 | Capability | How it works |
 | --- | --- |
 | Four collection sources | Start-menu shortcuts, `shell:AppsFolder` (incl. Store apps), uninstall registry, `App Paths` — merged and de-duplicated |
-| Path self-healing | Before launch the target is verified; if missing, re-parse the `.lnk`, query `App Paths`, then time-boxed search for the same exe name, rewrite the record and tell you |
+| Path self-healing | Before launch the target is verified; if missing, re-parse the `.lnk`, query `App Paths`, then time-boxed search for the same exe name, rewrite the record and tell you. Several same-named exes are listed in full so you pick one |
+| Document index | Desktop, Documents, Downloads, OneDrive plus the usual document folders and roots of every fixed drive, walked eight ways in parallel; system and cache folders skipped, results appear while scanning |
+| Auto-update | "Check for updates" in Settings asks the release page for the latest version, downloads and installs it, then restarts; offline packages still work |
 | Auto-categorisation | Name, publisher and path keywords plus a built-in software library; one switch turns it off in favour of your own categories |
 | Icon extraction | `PrivateExtractIcons` / `IShellItemImageFactory` / `ExtractIcon` raced, scored by visible pixel size, background removed, resampled |
 | Background guard | Periodic rescans; Start-menu and uninstall-table fingerprints trigger a quick rescan (can be disabled entirely) |
@@ -192,7 +194,7 @@ Output lands in `dist_new\Nova\`. Sync the latest `web\` into `dist_new\Nova\_in
 
 The repository carries source only: no `renderer\` (about 386 MB of Chromium) and no build output. To make your own,
 fetch a matching build from [Chrome for Testing](https://googlechromelabs.github.io/chrome-for-testing/) into `renderer\`.
-If you would rather not, download `Nova-1.2.4-full-win64.zip` from the Release — unzip, run `Nova.exe`, the core is inside.
+If you would rather not, download `Nova-1.3.0-full-win64.zip` from the Release — unzip, run `Nova.exe`, the core is inside.
 
 ## Data and privacy
 

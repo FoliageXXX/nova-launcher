@@ -7,7 +7,7 @@ import time
 
 APP_ID = "nova"
 TITLE = "Nova 启动器"
-VERSION = "1.2.4"
+VERSION = "1.3.0"
 CHANNEL = "stable"
 
 

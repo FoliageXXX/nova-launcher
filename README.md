@@ -90,7 +90,9 @@ Nova 把它们收进一个窗口，左边一列切换：软件、文档、图片
 | 能力 | 做法 |
 | --- | --- |
 | 四路采集 | 开始菜单快捷方式、`shell:AppsFolder`（含商店应用）、卸载注册表、`App Paths`，合并去重 |
-| 路径自愈 | 启动前校验目标；失效则重解析 `.lnk` → 查 `App Paths` → 限时搜索同名 exe，找到后就地改写记录并提示 |
+| 路径自愈 | 启动前校验目标；失效则重解析 `.lnk` → 查 `App Paths` → 限时搜索同名 exe，找到后就地改写记录并提示；同名程序不止一个时列出完整路径由你选 |
+| 文档索引 | 桌面、文档、下载、OneDrive，加上各固定盘的常用资料目录与盘根，八路并行；系统与缓存目录跳过，边扫边出结果 |
+| 自动更新 | 设置页「检查更新」直接向发布页取最新版本，下载安装并自动重启；也支持导入离线更新包 |
 | 自动分类 | 按名称、发布者、路径关键词与内置软件库判定；可一键关闭，改用自建分类 |
 | 图标提取 | `PrivateExtractIcons` / `IShellItemImageFactory` / `ExtractIcon` 三路竞标，按可见尺寸打分，抠底后重采样 |
 | 后台守护 | 按间隔重扫；开始菜单与卸载表项指纹一变，几秒内自动补扫（可完全关闭） |
@@ -191,7 +193,7 @@ python -m PyInstaller Nova.spec --noconfirm --distpath dist_new --workpath build
 
 仓库里不放 `renderer\`（约 386 MB 的 Chromium）和打包产物，只放源码。想自己出完整包，从
 [Chrome for Testing](https://googlechromelabs.github.io/chrome-for-testing/) 取同版本内核放进 `renderer\`；
-不想折腾就直接下 Release 里的 `Nova-1.2.4-full-win64.zip`，解压双击 `Nova.exe` 即可，内核已经在里面。
+不想折腾就直接下 Release 里的 `Nova-1.3.0-full-win64.zip`，解压双击 `Nova.exe` 即可，内核已经在里面。
 
 ## 数据与隐私
 
@@ -213,6 +215,7 @@ python -m PyInstaller Nova.spec --noconfirm --distpath dist_new --workpath build
 - 窗口无系统标题栏，四边被裁掉后不支持拖边缩放（启动器固定尺寸，可最大化）。
 - 界面不使用 `backdrop-filter`、渐变堆叠与阴影，视觉靠 1px 线与色块，换取接近刷新率上限的滚动。
 - 媒体索引只覆盖桌面、下载、图片、视频、音乐等常用目录，不遍历整盘；需要看别处请走文件页。
+  文档索引会扫到固定盘根目录（6 层深），单次上限 2 万条、45 秒。
 - 视频解码依赖内置内核的编解码能力，遇到不支持的封装会提示改用系统播放器。
 
 ## 反馈与支持

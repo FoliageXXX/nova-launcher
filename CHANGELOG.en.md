@@ -1,5 +1,49 @@
 # Changelog
 
+## 1.3.0
+
+**Documents**
+
+- The index no longer stops at Desktop, Documents and Downloads: OneDrive is included, plus the
+  "文档 / Documents / 资料 / 文件" folders on drives D–G and the root of every fixed drive
+  (depth 6 there, 8 elsewhere).
+- The skip list grew to sixty-odd folder names — system, program and cache folders are never entered;
+  third-party caches such as `steamapps`, `steamlibrary`, `epicgames`, `nt_qq`, `GPUCache` and
+  `Code Cache` are skipped too.
+- Junctions and symlinks are not followed, so one file is never indexed twice; plain text is skipped at
+  drive roots so PDFs and spreadsheets are not pushed out.
+- Cap raised to 20,000 entries and 45 seconds per pass, eight roots walked in parallel. On the same
+  eight-drive machine: 749 entries in 46 s → **7,817 entries in 25–47 s**
+  (PDF 1,396 / Excel 1,071 / Word 5,137 / PowerPoint 199).
+- Results reach the page while the scan is still running: the list fills frame by frame, the first
+  screen is immediate, counts catch up as it goes, and the page never locks up.
+
+**Path self-healing**
+
+- When several exes share a name (installer and portable copies usually do), Nova no longer picks the
+  first one: it lists the full paths, you click one, and only that choice is written back.
+  Shortcuts and `App Paths` still heal straight away since they are authoritative.
+
+**First run**
+
+- Renderer profile warm-up now verifies twice (`Local State` and `Default\Preferences` must both exist)
+  and retries once; it disables sync, component updates and external DNS, allowing only the local port,
+  and a half-written profile is rebuilt next time.
+- Stray renderer windows are hidden before the page is adopted; if it still cannot be adopted after
+  twelve seconds the renderer is restarted — the "close and reopen" you used to do by hand.
+
+**Updates**
+
+- Settings gains "Check for updates": it asks the release page for the latest version and downloads and
+  installs it, restarting afterwards — no more dragging zip files around. Offline packages still work
+  when the check cannot reach the network.
+- Settings gains "Changelog", showing the current version and recent changes, sourced from this file.
+- Version 1.2.4 → 1.3.0.
+
+**Interface**
+
+- The top bar carries NOVA only; the sub-label is gone.
+
 ## 1.2.4
 
 **Interface**

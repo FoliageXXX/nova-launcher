@@ -240,6 +240,8 @@ function docDate(ts) {
   return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
 }
 
+let docRenderToken = 0;
+
 function renderDocs() {
   syncAdvBar();
   paintFolds("doc");
@@ -281,16 +283,34 @@ function renderDocs() {
     return;
   }
   empty.hidden = true;
-  gridEl.innerHTML = isList
-    ? DOC_HEAD + list.map(docRowHTML).join("")
-    : list.map((d, i) => docTileHTML(d, i)).join("");
-  syncFocus();
+  /* 文档库可能上万条：一次性拼进 innerHTML 会把主线程堵住几秒（看着就是「卡死」），
+     这里先出第一屏，剩下的按帧补，滚动和点击一直有响应。 */
+  const token = ++docRenderToken;
+  const CHUNK = 90;
+  if (isList) gridEl.innerHTML = DOC_HEAD;
+  else gridEl.innerHTML = "";
+  let at = 0;
+  const flush = () => {
+    if (token !== docRenderToken) return;
+    const slice = list.slice(at, at + CHUNK);
+    const html = isList
+      ? slice.map(docRowHTML).join("")
+      : slice.map((d, k) => docTileHTML(d, at + k)).join("");
+    if (html) gridEl.insertAdjacentHTML("beforeend", html);
+    at += CHUNK;
+    if (at < list.length) requestAnimationFrame(flush);
+    else syncFocus();
+  };
+  flush();
 }
 
 async function loadDocs(force = false) {
   if (S.docMeta.scanning && !force) return;
   const data = await api("/api/docs");
-  S.docs = data.docs || [];
+  const incoming = data.docs || [];
+  const scanning = !!(data.meta && data.meta.scanning);
+  // 扫描途中的结果还是半成品：别让它把已经铺好的列表越刷越短
+  if (!(scanning && incoming.length < S.docs.length)) S.docs = incoming;
   S.docMeta = data.meta || S.docMeta;
   paintDocCounts();
   if (S.mode === "docs") renderDocs();
@@ -299,7 +319,52 @@ async function loadDocs(force = false) {
     await api("/api/docs/rescan", { method: "POST", body: "{}" });
     S.docMeta.scanning = true;
     if (S.mode === "docs") renderDocs();
+    watchDocs();
   }
+}
+
+/* 扫描在后台可能要几十秒（整盘扫描）：期间只轮询几个数字，隔几秒拉一次整表，
+   扫描一结束立刻换成最终结果。这样按钮不会一直转，也不会被大 JSON 堵住。 */
+let docsWatchTimer = 0;
+async function watchDocs() {
+  clearTimeout(docsWatchTimer);
+  const started = Date.now();
+  let lastPull = 0;
+  const tick = async () => {
+    let meta = {};
+    try {
+      const r = await api("/api/docs?meta=1");
+      meta = (r && r.meta) || {};
+    } catch (e) {
+      meta = {};
+    }
+    const wasScanning = S.docMeta.scanning;
+    S.docMeta = Object.assign({}, S.docMeta, meta);
+    paintDocCounts();
+    paintScanButton();
+    const scanning = !!S.docMeta.scanning;
+    [$("#rescan"), $("#footScan")].forEach((b) => b && b.classList.toggle("spin", scanning));
+    if (S.mode === "docs") {
+      const now = Date.now();
+      if (!scanning) {
+        await loadDocs(true);
+        if (wasScanning) toast(`文档库已更新，共 ${S.docMeta.count || 0} 个文件`, "ok", 2600);
+      } else if (now - lastPull > 4000) {
+        // 扫描中隔 4 秒补一屏：用户能看着数字往上涨，而不是盯着一个不动的空列表
+        lastPull = now;
+        await loadDocs(true);
+        renderDocs();
+      } else {
+        renderDocs();
+      }
+    }
+    if (scanning && Date.now() - started < 180000) {
+      docsWatchTimer = setTimeout(tick, 1200);
+    } else {
+      docsWatchTimer = 0;
+    }
+  };
+  docsWatchTimer = setTimeout(tick, 900);
 }
 
 function paintDocCounts() {
@@ -3871,12 +3936,77 @@ async function launch(id, silent = false, admin = false) {
   if (!silent) toast(admin ? `正在以管理员身份启动 ${app.name}` : `正在启动 ${app.name}`, admin ? "check" : "bolt");
   const res = await api("/api/launch", { method: "POST", body: JSON.stringify({ id, admin }) });
   if (!res.ok) {
+    // 同名 exe 有多个：不替用户决定用哪一个，把完整路径列出来让他选
+    if (res.needsPick && (res.candidates || []).length) {
+      pickExe(res, app, admin);
+      return;
+    }
     toast(res.error || "启动失败", "warn");
     return;
   }
   if (res.healed) {
     toast(`已自动修正启动路径：${app.name}`, "bolt");
     app.exists = true;
+    refresh(true);
+  }
+  await bumpUsage(id);
+}
+
+/* 候选路径浮层：每行一个完整路径，点哪一行就用哪一个启动，选定后写回记录 */
+function pickExe(res, app, admin = false) {
+  const shade = document.createElement("div");
+  shade.className = "npick";
+  shade.innerHTML = `
+    <div class="npick-box" role="dialog" aria-modal="true" aria-label="选择启动路径">
+      <div class="npick-title">找到多个「${esc(res.name || (app && app.name) || "")}」</div>
+      <div class="npick-sub">${esc(res.old || "") ? `原来的位置：${esc(res.old)}<br>` : ""}这些文件名相同，选一个后用它的路径启动，并记下来。</div>
+      <div class="npick-list">
+        ${(res.candidates || [])
+          .map(
+            (p, i) => `<button class="npick-row" data-i="${i}" title="${esc(p)}">
+              <span class="npick-path">${esc(p)}</span>
+              <span class="npick-tag">${i === 0 ? "首选" : ""}</span>
+            </button>`
+          )
+          .join("")}
+      </div>
+      <div class="npick-foot">
+        <button class="npick-cancel">取消</button>
+      </div>
+    </div>`;
+  const close = () => {
+    shade.classList.remove("show");
+    setTimeout(() => shade.remove(), 200);
+  };
+  shade.addEventListener("click", (e) => {
+    if (e.target === shade) return close();
+    if (e.target.closest(".npick-cancel")) return close();
+    const row = e.target.closest(".npick-row");
+    if (!row) return;
+    const path = (res.candidates || [])[Number(row.dataset.i)];
+    if (!path) return;
+    close();
+    startWithPath(res.appId || (app && app.id), path, admin);
+  });
+  document.body.appendChild(shade);
+  requestAnimationFrame(() => shade.classList.add("show"));
+  setTimeout(() => {
+    const first = shade.querySelector(".npick-row");
+    if (first) first.focus();
+  }, 120);
+}
+
+async function startWithPath(id, path, admin = false) {
+  const app = findApp(id);
+  const res = await api("/api/launch", { method: "POST", body: JSON.stringify({ id, path, admin }) });
+  if (!res.ok) {
+    if (res.needsPick) return pickExe(res, app, admin);
+    toast(res.error || "启动失败", "warn");
+    return;
+  }
+  if (res.healed) {
+    toast(`已换成这个路径：${(app && app.name) || ""}`, "bolt");
+    if (app) app.exists = true;
     refresh(true);
   }
   await bumpUsage(id);
@@ -3952,11 +4082,7 @@ async function rescan() {
     S.docMeta.scanning = true;
     paintScanButton();
     renderDocs();
-    setTimeout(async () => {
-      stop();
-      await loadDocs(true);
-      paintMeta();
-    }, 1500);
+    watchDocs();
     return;
   }
   await api("/api/rescan", { method: "POST", body: "{}" });
@@ -4779,6 +4905,7 @@ function syncSettingsPage() {
   syncLookUI();
   if (!ABOUT.data) loadAbout();
   else paintAbout();
+  loadChangelog();
   paintPkg();
   paintAudio();
 }
@@ -5789,6 +5916,103 @@ $("#optUpdApply").addEventListener("click", async () => {
   }
   toast(`正在安装 v${res.version}，程序将自动重启`, "check", 4000);
   const note = $("#stUpdNote");
+  if (note) note.textContent = "文件替换完成后 Nova 会自动重新启动，请勿手动打开其它实例。";
+});
+
+/* 在线更新：问一次发布页，有新版本就直接把包下下来走同一套安装流程 */
+const UPD = { online: null };
+
+async function loadChangelog() {
+  const box = $("#stChangelog");
+  if (!box) return;
+  try {
+    const r = await api("/api/changelog");
+    const rel = (r && r.releases) || [];
+    box.innerHTML = rel
+      .map(
+        (v) => `<div class="st-log-rel">
+          <div class="st-log-head"><b>v${esc(v.version || "")}</b><span>${esc(v.date || "")}</span></div>
+          <ul>${(v.items || []).map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+        </div>`
+      )
+      .join("");
+  } catch (e) {
+    box.textContent = "更新日志读取失败";
+  }
+}
+
+function stampTime(ts) {
+  const n = Number(ts) || 0;
+  if (!n) return "—";
+  const d = new Date(n * 1000);
+  const p = (x) => String(x).padStart(2, "0");
+  return `${d.getMonth() + 1}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+async function checkUpdate(manual = true) {
+  const btn = $("#optUpdCheck");
+  const name = $("#stUpdOnline");
+  const note = $("#stUpdOnlineNote");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "检查中…";
+  }
+  if (name) name.textContent = "正在连接发布页…";
+  let r = null;
+  try {
+    r = await api("/api/update/check", {
+      method: "POST",
+      body: JSON.stringify({ force: !!manual }),
+    });
+  } catch (e) {
+    r = null;
+  }
+  if (btn) {
+    btn.disabled = false;
+    btn.textContent = "检查更新";
+  }
+  if (!r || r.ok === false) {
+    if (name) name.textContent = "没有检查成功";
+    if (note) note.textContent = (r && r.error) || "连不上更新服务，稍后再试";
+    return;
+  }
+  UPD.online = r;
+  const hasPkg = !!(r.asset && r.asset.url);
+  if (name) name.textContent = r.newer ? `发现新版本 v${r.latest}` : `已是最新版本 v${r.current}`;
+  if (note) {
+    note.textContent = r.newer
+      ? hasPkg
+        ? `安装包 ${r.asset.name} · ${fmtSize(r.asset.size)}。点「下载并安装」会替换文件并自动重启。`
+        : "发布页上的这个版本还没有上传安装包，可以先用下面的离线更新包。"
+      : `上次检查 ${stampTime(r.checked_at)}${r.cached ? "（缓存）" : ""}`;
+  }
+  const dl = $("#optUpdOnline");
+  if (dl) dl.disabled = !(r.newer && hasPkg);
+  if (r.newer && !hasPkg) toast("有新版本，但发布页还没挂安装包", "warn", 3200);
+}
+
+$("#optUpdCheck").addEventListener("click", () => checkUpdate(true));
+
+$("#optUpdOnline").addEventListener("click", async () => {
+  const r = UPD.online;
+  if (!r || !r.asset || !r.asset.url) return;
+  const btn = $("#optUpdOnline");
+  const note = $("#stUpdOnlineNote");
+  btn.disabled = true;
+  btn.textContent = "下载中…";
+  if (note) note.textContent = "正在下载安装包，完成后程序会自动重启，期间请不要关闭它。";
+  const res = await api("/api/update/fetch", {
+    method: "POST",
+    body: JSON.stringify({ url: r.asset.url }),
+  });
+  if (!res || !res.ok) {
+    toast((res && res.error) || "下载或安装失败", "warn", 3600);
+    if (note) note.textContent = (res && res.error) || "下载或安装失败";
+    btn.disabled = false;
+    btn.textContent = "下载并安装";
+    return;
+  }
+  toast(`正在安装 v${res.version}，程序将自动重启`, "check", 4000);
   if (note) note.textContent = "文件替换完成后 Nova 会自动重新启动，请勿手动打开其它实例。";
 });
 

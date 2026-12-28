@@ -5981,72 +5981,123 @@ body.mode-advanced.lang-en #advBar .advstat span {
 }
 
 /* ===========================================================================
-   v417 标题副标「白矮星计划」：鎏金材质
+   品牌行垂直校准
    ---------------------------------------------------------------------------
-   底色不动，只在这五个字上做一层香槟金渐变 + 极慢扫光 + 一条两端收掉的描金细线。
-   金色只走低饱和香槟，字重仍是 400；不用点阵、不铺底色，深色主题换亮一档的同族金。
+   图标按 30px 方框落在 66px 顶栏的中线上，文字的墨迹比行框高约 3px，
+   于是图标看着偏低。把整段文字压回同一条中线，两者就对齐了（实测图标中心 32.5px）。
    =========================================================================== */
-.brand-text i.brand-plan {
-  position: relative;
-  display: inline-block;
-  margin-left: 11px;
-  padding-bottom: 3px;
-  font-style: normal;
-  font-weight: 400;
-  font-size: 12px;
-  line-height: 1;
-  letter-spacing: 0.14em;
-  color: transparent;
-  background-image: linear-gradient(100deg,
-    #8a6a34 0%, #a98449 14%, #d9bf95 30%, #b08a52 46%,
-    #8f6c36 62%, #cfae80 80%, #8a6a34 100%) !important;
-  background-size: 260% 100%;
-  background-position: 0% 50%;
-  background-repeat: no-repeat;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: planSheen 13s linear infinite;
-}
-
-/* 品牌行垂直校准：图标按 30px 方框落在 66px 顶栏的中线上，文字的墨迹比行框高约 3px，
-   于是图标看着偏低。把整段文字压回同一条中线，两者就对齐了（实测图标中心 32.5px）。 */
 .brand-text { top: 2px; }
 
-/* 材质：字面本身就是鎏金渐变；下方那条细线在各主题下都被读成"下划线"，故不画 */
-@keyframes planSheen {
-  0% { background-position: 0% 50%; }
-  100% { background-position: 260% 50%; }
+/* ===========================================================================
+   路径候选浮层：同名程序找到多个时，把完整路径一条条列出来让用户点选
+   ---------------------------------------------------------------------------
+   不做玻璃、不填色块：一张纸片、1px 分隔线，选中才描边。金色只用低饱和香槟做悬停。
+   =========================================================================== */
+.npick {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 10, 14, 0.42);
+  opacity: 0;
+  transition: opacity 0.22s ease;
 }
-
-/* 墨鎏金：暖黑底上把金提到台面金的色阶，并给一层很轻的同族辉光 */
-body.std-golddark .brand-text i.brand-plan {
-  background-image: linear-gradient(100deg,
-    #b58a2a 0%, #dcb75c 18%, #fbf1da 34%, #e0c07e 48%,
-    #b58a2a 64%, #e6cd97 82%, #b58a2a 100%) !important;
-  text-shadow: 0 0 11px rgba(216, 180, 95, 0.28) !important;
+.npick.show { opacity: 1; }
+.npick-box {
+  width: min(680px, calc(100vw - 64px));
+  max-height: min(580px, calc(100vh - 96px));
+  display: flex;
+  flex-direction: column;
+  background: var(--surface, #fff);
+  color: var(--ink, #12151c);
+  border: 1px solid var(--line-2, rgba(0, 0, 0, 0.14));
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+  transform: translateY(6px);
+  transition: transform 0.22s ease;
 }
-
-/* 月相盘：深夜蓝底不吃黄，香槟降饱和往米金靠，辉光取银面冷光 */
-body.std-moon .brand-text i.brand-plan {
-  background-image: linear-gradient(100deg,
-    #b39a72 0%, #dcc9a8 18%, #fbf4e8 34%, #d7c2a0 48%,
-    #b39a72 64%, #e8d9bf 82%, #b39a72 100%) !important;
-  text-shadow: 0 0 11px rgba(198, 222, 246, 0.22) !important;
+.npick.show .npick-box { transform: none; }
+.npick-title { padding: 18px 20px 6px; font-size: 15px; font-weight: 400; }
+.npick-sub {
+  padding: 0 20px 13px;
+  font-size: 12px;
+  line-height: 1.75;
+  color: var(--muted, #7a828f);
+  word-break: break-all;
 }
-
-/* 英文态按拉丁字面收紧字距，宽度才和「NOVA」配得上 */
-body.lang-en .brand-text i.brand-plan {
-  margin-left: 10px;
+.npick-list { overflow: auto; border-top: 1px solid var(--line, rgba(0, 0, 0, 0.08)); }
+.npick-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 20px;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line, rgba(0, 0, 0, 0.06));
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.16s ease;
+}
+.npick-row:last-child { border-bottom: 0; }
+.npick-row:hover { background: rgba(216, 180, 95, 0.09); }
+.npick-row:focus-visible {
+  outline: 1px solid var(--line-3, rgba(0, 0, 0, 0.3));
+  outline-offset: -1px;
+}
+.npick-path {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.npick-tag {
+  flex: 0 0 auto;
   font-size: 11px;
-  letter-spacing: 0.09em;
+  letter-spacing: 0.08em;
+  color: var(--muted-2, #8b939f);
 }
+.npick-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line, rgba(0, 0, 0, 0.08));
+}
+.npick-cancel {
+  padding: 6px 14px;
+  background: none;
+  border: 1px solid var(--line-2, rgba(0, 0, 0, 0.14));
+  border-radius: 8px;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.npick-cancel:hover { border-color: var(--line-3, rgba(0, 0, 0, 0.3)); }
 
-/* 关掉动效时只留静态鎏金 */
-body.anim-off .brand-text i.brand-plan {
-  animation: none;
-  background-position: 32% 50%;
+/* 设置页的更新日志：一条版本一段，正文 12px，不加卡片底 */
+.st-log {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 8px;
+  max-height: 268px;
+  overflow: auto;
 }
-@media (prefers-reduced-motion: reduce) {
-  .brand-text i.brand-plan { animation: none; background-position: 32% 50%; }
+.st-log-rel { font-size: 12px; line-height: 1.75; }
+.st-log-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 4px;
 }
+.st-log-head b { font-weight: 400; font-size: 12.5px; letter-spacing: 0.04em; }
+.st-log-head span { font-size: 11.5px; color: var(--muted, #7a828f); }
+.st-log ul { margin: 0; padding-left: 16px; color: var(--ink-2, #3f4753); }
+.st-log li { margin: 3px 0; }

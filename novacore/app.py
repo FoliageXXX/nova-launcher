@@ -48,18 +48,59 @@ def _find_browser() -> str:
 
 
 def _place_window() -> None:
-    """浏览器窗口一出现就收进宿主窗口，让页面正好铺满客户区。"""
-    from .win32 import attach_child, start_host  # noqa: PLC0415
+    """浏览器窗口一出现就收进宿主窗口，让页面正好铺满客户区。
 
-    for _ in range(60):
+    首次运行时内核可能被「首次运行流程」顶住：窗口出来了，页面却停在
+    about:blank，标题还认不出来，于是那个窗口就浮在宿主外面（用户看到的就是
+    「第一次打开显示异常，全关掉第二次打开就正常」）。这里除了照旧重试收编，
+    还做两件兜底：等待期间把不属于宿主的内核窗口全部藏起来；十几秒都收不进来
+    就把这次的内核关掉重开一次——相当于自动替用户做了「关掉再开」。
+    """
+    from .win32 import attach_child, hide_stray_windows, start_host, watch_stray_windows  # noqa: PLC0415
+
+    threading.Thread(target=watch_stray_windows, kwargs={"timeout": 30.0}, daemon=True).start()
+    began = time.time()
+    restarts = 0
+    while time.time() - began < 120:
         time.sleep(0.4)
         try:
             if start_host(1520, 940) and attach_child():
                 _log("window attached")
+                hide_stray_windows(close=True)
                 return
         except Exception as exc:  # noqa: BLE001
             _log(f"attach retry: {exc}")
-            continue
+        # 12 秒还没收进来：主窗口多半停在首次运行的空白页上，重开一次内核
+        if restarts < 1 and time.time() - began > 12:
+            restarts += 1
+            try:
+                hide_stray_windows(close=True)
+                _restart_browser()
+                _log("renderer restarted after 12s without attach")
+            except Exception as exc:  # noqa: BLE001
+                _log(f"renderer restart failed: {exc}")
+
+
+def _restart_browser() -> None:
+    """把本次启动的内核进程全部关掉，再用同一份参数重开一个。"""
+    _LAUNCH_LOCK.acquire()
+    try:
+        import ctypes
+        from ctypes import wintypes as wt
+
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        for pid in list(_BROWSER_PIDS):
+            h = k32.OpenProcess(0x0001, False, int(pid))  # PROCESS_TERMINATE
+            if h:
+                k32.TerminateProcess(h, 0)
+                k32.CloseHandle(h)
+        _BROWSER_PIDS.clear()
+        time.sleep(1.0)
+        info = _LAUNCH
+        if info.get("exe") and info.get("profile") and info.get("port"):
+            _spawn_browser(info["exe"], info["profile"], info["port"], info.get("args"))
+    finally:
+        _LAUNCH_LOCK.release()
 
 
 def start_chrome_watch() -> None:
@@ -196,6 +237,12 @@ def _kill_stale_windows(profile: str) -> int:
         return 0
 
 
+def _profile_ready(profile: str) -> bool:
+    """配置算不算「已经跑旧」：Local State 与 Default/Preferences 都得落盘。"""
+    return (os.path.isfile(os.path.join(profile, "Local State"))
+            and os.path.isfile(os.path.join(profile, "Default", "Preferences")))
+
+
 def _age_profile(exe: str, profile: str) -> None:
     """先把全新的内核配置"跑旧"一遍，再开正式窗口。
 
@@ -203,21 +250,60 @@ def _age_profile(exe: str, profile: str) -> None:
     桌面上就是一个带"仅适用于自动测试 / 不受支持的命令行标记"两条提示的空白 Chrome，
     而且标题还是 127.0.0.1/，按标题认窗口也认不到，于是它一直浮在宿主窗口外面。
     用一次无界面实例把首次运行该做的事做完，正式窗口就是干净的。
+
+    判定不能只看 Local State：上一次被强行结束的实例可能只写了一半，Local State
+    在、Default 还没建出来，照样会触发首次运行流程，所以两个都得在才算准备好。
+    准备工作本身失败也会重试一次——这一步做不好，首启就会露出那个空白窗口。
     """
-    if os.path.exists(os.path.join(profile, "Local State")):
+    if _profile_ready(profile):
         return
+    cmd = [
+        exe, "--headless", f"--user-data-dir={profile}",
+        "--no-first-run", "--no-default-browser-check",
+        "--disable-gpu", "--disable-extensions", "--no-pings",
+        "--disable-sync", "--disable-background-networking",
+        "--disable-component-update", "--disable-domain-reliability",
+        "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1",
+        "--dump-dom", "about:blank",
+    ]
+    for attempt in range(2):
+        try:
+            subprocess.run(cmd, creationflags=CREATE_NO_WINDOW, stdin=subprocess.DEVNULL,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=40)
+        except Exception as exc:  # noqa: BLE001
+            _log(f"profile prepare attempt {attempt + 1} failed: {exc}")
+            continue
+        if _profile_ready(profile):
+            _log("prepared a fresh renderer profile")
+            return
+    _log("renderer profile still not ready; first window may flash a blank page")
+
+
+# 这一次启动用的内核参数：收编失败要重开时照着再来一遍
+_LAUNCH: dict = {}
+_LAUNCH_LOCK = threading.Lock()
+
+
+def _spawn_browser(exe: str, profile: str, port: int, args: list[str] | None = None):
+    cmd = args or _LAUNCH.get("args") or []
+    if not cmd:
+        raise RuntimeError("no renderer args")
+    proc = subprocess.Popen(cmd, creationflags=CREATE_NO_WINDOW,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    _BROWSER_PIDS.add(proc.pid)
+    # 页面标题出来之前，靠这次启动的进程号认窗口（否则全新配置首启会认不到）
     try:
-        subprocess.run(
-            [exe, "--headless", f"--user-data-dir={profile}",
-             "--no-first-run", "--no-default-browser-check",
-             "--disable-gpu", "--disable-extensions", "--no-pings",
-             "--dump-dom", "about:blank"],
-            creationflags=CREATE_NO_WINDOW, stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=40,
-        )
-        _log("prepared a fresh renderer profile")
+        from .win32 import set_owner_pids  # noqa: PLC0415
+        set_owner_pids(_BROWSER_PIDS)
     except Exception as exc:  # noqa: BLE001
-        _log(f"profile prepare skipped: {exc}")
+        _log(f"owner pids skipped: {exc}")
+    # 音量合成器里显示成 Nova（否则那条只叫 Microsoft Edge）
+    try:
+        from . import brand  # noqa: PLC0415
+        brand.start(browser_pids)
+    except Exception as exc:  # noqa: BLE001
+        _log(f"brand start skipped: {exc}")
+    return proc
 
 
 def open_window(port: int) -> bool:
@@ -281,21 +367,8 @@ def open_window(port: int) -> bool:
     if os.environ.get("NOVA_DEVTOOLS") == "1":
         args.append("--remote-debugging-port=0")
     try:
-        proc = subprocess.Popen(args, creationflags=CREATE_NO_WINDOW,
-                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        _BROWSER_PIDS.add(proc.pid)
-        # 页面标题出来之前，靠这次启动的进程号认窗口（否则全新配置首启会认不到）
-        try:
-            from .win32 import set_owner_pids  # noqa: PLC0415
-            set_owner_pids(_BROWSER_PIDS)
-        except Exception as exc:  # noqa: BLE001
-            _log(f"owner pids skipped: {exc}")
-        # 音量合成器里显示成 Nova（否则那条只叫 Microsoft Edge）
-        try:
-            from . import brand  # noqa: PLC0415
-            brand.start(browser_pids)
-        except Exception as exc:  # noqa: BLE001
-            _log(f"brand start skipped: {exc}")
+        _LAUNCH.update({"exe": exe, "profile": profile, "port": port, "args": args})
+        _spawn_browser(exe, profile, port, args)
         threading.Thread(target=_place_window, daemon=True).start()
         return True
     except Exception as exc:  # noqa: BLE001

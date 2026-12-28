@@ -795,6 +795,83 @@ def attach_child(force: bool = False) -> bool:
     return layout_child(force=True)
 
 
+def _chrome_top_windows() -> list:
+    """本次启动的内核进程 + 我们自己的页面，所有顶层浏览器窗口（含还没收编的）。"""
+    owner = {int(p) for p in (_HOST.get("pids") or set()) if p}
+    out = []
+
+    @ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
+    def _enum(hwnd, _):
+        cls = ctypes.create_unicode_buffer(128)
+        _user32.GetClassNameW(wt.HWND(hwnd), cls, 128)
+        if cls.value not in ("Chrome_WidgetWin_1", "Chrome_WidgetWin_0"):
+            return True
+        title = ctypes.create_unicode_buffer(512)
+        _user32.GetWindowTextW(wt.HWND(hwnd), title, 512)
+        low = title.value.lower()
+        if _win_pid(hwnd) in owner or "nova" in low or "127.0.0.1" in low or "localhost" in low:
+            out.append(_hwnd_int(hwnd))
+        return True
+
+    _user32.EnumWindows(_enum, 0)
+    return out
+
+
+def hide_stray_windows(keep: int = 0, close: bool = False) -> int:
+    """把还没收进宿主、或者根本不该露面的浏览器顶层窗口藏掉（可选关掉）。
+
+    首启时内核有可能先弹出一个自己的窗口：页面还在导航、首次运行提示、或者
+    前一次异常退出留下的空窗口。它不在宿主里，就那样浮在桌面上，看着像「带两条
+    提示的空白浏览器」。这里按进程号把不属于宿主的窗口一律收起，收编完再关。
+    """
+    host = _hwnd_int(_HOST.get("hwnd"))
+    child = _hwnd_int(_HOST.get("child"))
+    keepers = {h for h in (keep, child) if h}
+    n = 0
+    for hwnd in _chrome_top_windows():
+        if hwnd in keepers:
+            continue
+        if host:
+            parent = _hwnd_int(_user32.GetParent(wt.HWND(hwnd)))
+            if parent == host:
+                continue  # 已经是宿主的子窗口了
+            if _user32.GetWindow(wt.HWND(hwnd), 4) == wt.HWND(host):  # GW_OWNER
+                continue
+        try:
+            if close:
+                _user32.PostMessageW(wt.HWND(hwnd), 0x0010, 0, 0)  # WM_CLOSE
+            elif _user32.IsWindowVisible(wt.HWND(hwnd)):
+                _user32.ShowWindow(wt.HWND(hwnd), 0)  # SW_HIDE
+            n += 1
+        except Exception:  # noqa: BLE001
+            continue
+    return n
+
+
+def watch_stray_windows(timeout: float = 25.0) -> None:
+    """收编完成之前死盯着：任何新冒出来的浏览器顶层窗口立刻藏掉。
+
+    内核启动到页面挂进宿主之间有那么一两秒，桌上会先出现一个自己的窗口。
+    正常情况下一闪而过没人注意，但在慢机器/首启时它会一直留着。
+    """
+    from .engine import _log  # noqa: PLC0415 - 避免循环导入
+
+    end = time.time() + timeout
+    hidden = 0
+    while time.time() < end:
+        child = _hwnd_int(_HOST.get("child"))
+        host = _hwnd_int(_HOST.get("hwnd"))
+        if child and host and _user32.IsWindow(wt.HWND(host)) and _is_under(host, child):
+            # 已经挂上了：把剩下那些不属于宿主的全部关掉，别留一个在桌面上
+            if hide_stray_windows(close=True):
+                _log(f"closed stray renderer windows")
+            return
+        hidden += hide_stray_windows()
+        time.sleep(0.15)
+    if hidden:
+        _log(f"hid stray renderer windows: {hidden}")
+
+
 def sync_window() -> bool:
     """守护线程每一轮做的事：宿主在不在、浏览器窗口有没有被抢回样式、页面还铺不铺满。"""
     host = _hwnd_int(_HOST.get("hwnd"))
@@ -2066,6 +2143,53 @@ def search_exe(basename: str, roots: list[str], max_depth: int = 5, time_budget:
         if best:
             break
     return best
+
+
+def search_exe_all(basename: str, roots: list[str], max_depth: int = 5,
+                   time_budget: float = 4.0, want: int = 6) -> list[str]:
+    """把「所有」同名 exe 都找出来，而不是撞见第一个就认定是它。
+
+    正式版和便携版的 exe 通常都叫同一个名字，谁在前谁被选中全看目录顺序。
+    找到多个时应该让用户自己选，选完再写回记录。
+    """
+    if not basename:
+        return []
+    target = basename.lower()
+    deadline = time.time() + time_budget
+    seen: set[str] = set()
+    hits: list[str] = []
+    queue: list[tuple[str, int]] = [(r, 0) for r in roots if r and os.path.isdir(r)]
+    visited = 0
+    while queue:
+        if time.time() > deadline or visited > 80000 or len(hits) >= want:
+            break
+        path, depth = queue.pop(0)
+        key = os.path.normcase(path)
+        if key in seen:
+            continue
+        seen.add(key)
+        visited += 1
+        try:
+            with os.scandir(path) as it:
+                for e in it:
+                    if time.time() > deadline or len(hits) >= want:
+                        break
+                    try:
+                        if e.is_file(follow_symlinks=False):
+                            if e.name.lower() == target:
+                                k = os.path.normcase(e.path)
+                                if k not in seen:
+                                    seen.add(k)
+                                    hits.append(e.path)
+                        elif e.is_dir(follow_symlinks=False) and depth < max_depth:
+                            if e.name.lower() in _SKIP_DIRS:
+                                continue
+                            queue.append((e.path, depth + 1))
+                    except OSError:
+                        continue
+        except (OSError, PermissionError):
+            continue
+    return hits
 
 
 def fallback_tile(name: str, size: int = 256) -> Image.Image:

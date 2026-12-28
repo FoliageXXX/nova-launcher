@@ -19,6 +19,7 @@ from . import audioprobe
 from . import hifi
 from . import media as media_mod
 from . import meta, paths, shellrun, storage, update as updater, win32
+from . import changelog
 
 _MIME = {
     ".html": "text/html; charset=utf-8",
@@ -263,6 +264,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"ok": False, "reason": "独占通道不可用"})
             if path == "/api/about":
                 return self._json(_about(self.engine.store))
+            if path == "/api/changelog":
+                return self._json({"ok": True, "current": meta.VERSION, "releases": changelog.RELEASES})
             if path == "/api/icon":
                 app_id = (q.get("id") or [""])[0]
                 if app_id.startswith(aggregate.LIB_PREFIX) or app_id.startswith(aggregate.STM_PREFIX):
@@ -436,7 +439,14 @@ class Handler(BaseHTTPRequestHandler):
         eng = self.engine
 
         if path == "/api/launch":
-            result = eng.launch(body.get("id") or "", admin=bool(body.get("admin")))
+            admin = bool(body.get("admin"))
+            pick = (body.get("path") or "").strip()
+            if pick:
+                # 用户在候选列表里选定了路径：先写回记录，再按正常流程启动
+                fixed = eng.relink(body.get("id") or "", pick)
+                if not fixed.get("ok"):
+                    return self._json(fixed)
+            result = eng.launch(body.get("id") or "", admin=admin)
             return self._json(result)
         if path == "/api/pick":
             kind = body.get("kind") or "file"
@@ -764,6 +774,20 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"ok": True, "path": picked, "inspect": updater.inspect(picked)})
         if path == "/api/update/inspect":
             return self._json(updater.inspect(str((body or {}).get("path") or "")))
+        if path == "/api/update/check":
+            force = bool((body or {}).get("force"))
+            return self._json(updater.check_online(force=force))
+        if path == "/api/update/fetch":
+            url = str((body or {}).get("url") or "")
+            res = updater.fetch(url)
+            self._json(res, 200 if res.get("ok") else 400)
+            if res.get("ok"):
+                def _restart_dl():
+                    time.sleep(1.2)
+                    if self.on_shutdown:
+                        self.on_shutdown()
+                threading.Thread(target=_restart_dl, daemon=True).start()
+            return
         if path == "/api/update/apply":
             res = updater.apply(str((body or {}).get("path") or ""))
             self._json(res if res.get("ok") else res, 200 if res.get("ok") else 400)

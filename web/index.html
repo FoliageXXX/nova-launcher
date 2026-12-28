@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#ffffff">
-<title>Nova 白矮星计划</title>
+<title>Nova</title>
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
 <link rel="stylesheet" href="/style.css">
 <link rel="stylesheet" href="/line.css">
@@ -71,7 +71,7 @@ if (/[?&]anim=0/.test(location.search)) document.documentElement.classList.add("
         <circle cx="16" cy="8.85" r="1.02" fill="#12b3a2"/>
       </svg>
     </span>
-    <span class="brand-text">NOVA<i class="brand-plan">白矮星计划</i></span>
+    <span class="brand-text">NOVA</span>
   </div>
 
   <div class="searchwrap">
@@ -414,6 +414,19 @@ if (/[?&]anim=0/.test(location.search)) document.documentElement.classList.add("
                 <span class="st-upd-name" id="stUpdName">未选择更新包</span>
               </div>
               <small class="st-note" id="stUpdNote">更新包由版本发布者提供，安装前会校验包内版本与完整性。</small>
+            </div>
+            <div class="st-line st-line-col">
+              <span>在线更新<small>直接问发布页有没有新版本，有新版本就下载安装，不必再手动找压缩包</small></span>
+              <div class="st-upd">
+                <button class="mini" id="optUpdCheck" type="button">检查更新</button>
+                <button class="mini solid" id="optUpdOnline" type="button" disabled>下载并安装</button>
+                <span class="st-upd-name" id="stUpdOnline">尚未检查</span>
+              </div>
+              <small class="st-note" id="stUpdOnlineNote">检查需要联网；取不到就当作没有新版本，不影响本地使用。</small>
+            </div>
+            <div class="st-line st-line-col">
+              <span>更新日志<small>这个版本改了什么</small></span>
+              <div class="st-log" id="stChangelog"></div>
             </div>
           </div>
         </div>
