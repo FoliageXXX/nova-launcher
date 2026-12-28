@@ -4,45 +4,47 @@
 
 **Documents**
 
-- The index no longer stops at Desktop, Documents and Downloads: OneDrive is included, plus the
-  "文档 / Documents / 资料 / 文件" folders on drives D–G and the root of every fixed drive
-  (depth 6 there, 8 elsewhere).
-- The skip list grew to sixty-odd folder names — system, program and cache folders are never entered;
-  third-party caches such as `steamapps`, `steamlibrary`, `epicgames`, `nt_qq`, `GPUCache` and
-  `Code Cache` are skipped too.
-- Junctions and symlinks are not followed, so one file is never indexed twice; plain text is skipped at
-  drive roots so PDFs and spreadsheets are not pushed out.
-- Cap raised to 20,000 entries and 45 seconds per pass, eight roots walked in parallel. On the same
-  eight-drive machine: 749 entries in 46 s → **7,817 entries in 25–47 s**
-  (PDF 1,396 / Excel 1,071 / Word 5,137 / PowerPoint 199).
-- Results reach the page while the scan is still running: the list fills frame by frame, the first
-  screen is immediate, counts catch up as it goes, and the page never locks up.
+- The index now covers every fixed drive: OneDrive is included, together with the
+  "文档 / Documents / 资料 / 文件" folders on drives D to G and the root of each fixed disk
+  (depth 6 at drive roots, 8 elsewhere).
+- The skip list has been extended to more than sixty folder names; system, program and cache folders are
+  never entered, and third-party caches such as `steamapps`, `steamlibrary`, `epicgames`, `nt_qq`,
+  `GPUCache` and `Code Cache` are skipped as well.
+- Junctions and symbolic links are no longer followed, so no file is indexed twice; plain-text files are
+  not collected at drive roots, so that PDFs and spreadsheets are not displaced.
+- The per-pass cap has been raised to 20,000 entries within 45 seconds, with eight roots traversed in
+  parallel. Measured on the same eight-drive machine: 749 entries in 46 s → **7,817 entries in 25–47 s**
+  (PDF 1,396 / spreadsheets 1,071 / Word 5,137 / PowerPoint 199).
+- Results are delivered to the page during the scan itself: the list fills frame by frame, the first
+  screen appears immediately, and the counts follow the scan progress.
 
 **Path self-healing**
 
-- When several exes share a name (installer and portable copies usually do), Nova no longer picks the
-  first one: it lists the full paths, you click one, and only that choice is written back.
-  Shortcuts and `App Paths` still heal straight away since they are authoritative.
+- When several executables share one name (installed and portable editions commonly do), the first match
+  is no longer adopted; all candidate paths are listed for the user to choose from, and only the selected
+  path is written back. Shortcuts and `App Paths` remain authoritative and heal directly.
 
 **First run**
 
-- Renderer profile warm-up now verifies twice (`Local State` and `Default\Preferences` must both exist)
-  and retries once; it disables sync, component updates and external DNS, allowing only the local port,
-  and a half-written profile is rebuilt next time.
-- Stray renderer windows are hidden before the page is adopted; if it still cannot be adopted after
-  twelve seconds the renderer is restarted — the "close and reopen" you used to do by hand.
+- Renderer profile warm-up is now validated twice (`Local State` and `Default\Preferences` must both
+  exist) and retried up to two times; during warm-up, sync, component updates and external name resolution
+  are disabled and only the local port is allowed. An incompletely written profile is rebuilt on the next
+  start.
+- Surplus renderer windows are hidden before the main window is adopted; if adoption still fails after
+  twelve seconds, the renderer process is restarted automatically, which is equivalent to closing and
+  reopening it by hand.
 
 **Updates**
 
-- Settings gains "Check for updates": it asks the release page for the latest version and downloads and
-  installs it, restarting afterwards — no more dragging zip files around. Offline packages still work
-  when the check cannot reach the network.
-- Settings gains "Changelog", showing the current version and recent changes, sourced from this file.
+- Settings now provides "Check for updates": the latest version is queried from the release page and, when
+  one exists, downloaded and installed with an automatic restart; offline update packages remain available
+  when the network cannot be reached.
+- Settings now provides "Changelog", presenting the current version and recent changes from this file.
 - Version 1.2.4 → 1.3.0.
 
 **Interface**
 
-- The top bar carries NOVA only; the sub-label is gone.
+- The top bar shows NOVA only; the subtitle has been removed.
 
 ## 1.2.4
 
