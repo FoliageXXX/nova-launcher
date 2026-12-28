@@ -5929,12 +5929,16 @@ async function loadChangelog() {
     const r = await api("/api/changelog");
     const rel = (r && r.releases) || [];
     box.innerHTML = rel
-      .map(
-        (v) => `<div class="st-log-rel">
+      .map((v) => {
+        /* 中英各存一份，靠 body.lang-en 显示其中一份，切语言不用重新取数据 */
+        const zh = (v.items || []).map((t) => `<li>${esc(t)}</li>`).join("");
+        const en = (v.items_en || []).map((t) => `<li>${esc(t)}</li>`).join("");
+        return `<div class="st-log-rel">
           <div class="st-log-head"><b>v${esc(v.version || "")}</b><span>${esc(v.date || "")}</span></div>
-          <ul>${(v.items || []).map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
-        </div>`
-      )
+          <ul class="st-log-zh">${zh}</ul>
+          ${en ? `<ul class="st-log-en">${en}</ul>` : ""}
+        </div>`;
+      })
       .join("");
   } catch (e) {
     box.textContent = "更新日志读取失败";

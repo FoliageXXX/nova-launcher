@@ -217,14 +217,21 @@ def _write_cache(data: dict) -> None:
 
 
 def _pick_asset(assets: list) -> dict:
-    """优先挑名字里带 Nova 的 zip；没有就挑体积最大的 zip。"""
+    """优先挑更新包（名字里带 update），没有才退回名字带 Nova 的 zip。
+
+    完整包也带 zip 后缀，但它没有 update.json，装不了；同名排序时取小的那个，
+    因为更新包一定比含渲染内核的完整包小。
+    """
     zips = [a for a in assets if str(a.get("name") or "").lower().endswith(".zip")]
     if not zips:
         return {}
-    named = [a for a in zips if "nova" in str(a.get("name") or "").lower()]
-    pool = named or zips
-    pool.sort(key=lambda a: int(a.get("size") or 0), reverse=True)
-    return pool[0]
+
+    def score(a):
+        n = str(a.get("name") or "").lower()
+        rank = 3 if ("update" in n or "更新" in n) else 2 if "nova" in n else 1
+        return (rank, -int(a.get("size") or 0))
+
+    return sorted(zips, key=score, reverse=True)[0]
 
 
 def check_online(force: bool = False) -> dict:

@@ -49,10 +49,11 @@ windows  launcher  app-launcher  desktop  python  pyinstaller  chromium  file-ma
 - Tag：`v1.3.0`，目标分支 `main`
 - 标题：`Nova 1.3.0 — 文档扫描重做、首启窗口修复、在线更新`
 - 附件一：`Nova-1.3.0-full-win64.zip`（约 220 MB，解压约 450 MB，**含渲染内核**，解压双击即用）
-- 附件二：`Nova更新-1.3.0.zip`（更新包，根目录是 `update.json` + `Nova.exe` + `_internal`，老用户装这个）
+- 附件二：`Nova-update-1.3.0.zip`（更新包，根目录是 `update.json` + `Nova.exe` + `_internal`，老用户装这个；
+  上传时用英文名，GitHub 会把附件名里的中文换成点）
 - 生成办法（完整包）：把 `%LOCALAPPDATA%\Programs\Nova` 里的 `Nova.exe`、`_internal`、`renderer` 拷到暂存目录，
   放进 `使用说明.txt` 与 `LICENSE.txt`，用 .NET `ZipFile.CreateFromDirectory`（UTF-8 文件名）压成 zip
-- 生成办法（更新包）：`python tools/make_update.py --version 1.3.0 --notes "..." --out ..\Nova更新-1.3.0.zip`
+- 生成办法（更新包）：`python tools/make_update.py --version 1.3.0 --notes "..." --out ..\Nova-update-1.3.0.zip`
 - 旧的「不含内核」小包（28 MB）不用再放，容易被误会成还要自己补 Chromium
 
 Release 说明（中英并列，直接粘贴）：
@@ -73,7 +74,7 @@ Release 说明（中英并列，直接粘贴）：
 - **更新日志**：设置页能看到当前版本与改动，和仓库里的 CHANGELOG 同源
 - 顶栏品牌只留 NOVA
 
-已有 1.2.x 的用户可以直接下 `Nova更新-1.3.0.zip`，在设置 → 关于与更新里导入即可，数据不动。
+已有 1.2.x 的用户可以直接下 `Nova-update-1.3.0.zip`，在设置 → 关于与更新里导入即可，数据不动。
 
 ### English
 
@@ -92,7 +93,7 @@ window flashing on first run, and same-named executables being rewritten on thei
 - **Changelog** in Settings, sourced from the same file as the repository
 - The top bar carries NOVA only
 
-Users on 1.2.x can take `Nova更新-1.3.0.zip` and import it from Settings → About and updates; your data stays put.
+Users on 1.2.x can take `Nova-update-1.3.0.zip` and import it from Settings → About and updates; your data stays put.
 ```
 
 ## 六、推完检查五项

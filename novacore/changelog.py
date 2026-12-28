@@ -19,5 +19,20 @@ RELEASES = [
             "设置页新增「检查更新」和「更新日志」：能从发布页直接取新版本的安装包并安装，不必再手动拖压缩包。",
             "顶栏品牌只留 NOVA，去掉了副标。",
         ],
+        "items_en": [
+            "The document index no longer stops at Desktop, Documents and Downloads: every fixed drive is "
+            "scanned, system, program and cache folders are skipped, the cap is 20,000 entries, and results "
+            "reach the page while the scan is still running.",
+            "The document list fills frame by frame, so the page no longer locks up during a scan; the count "
+            "catches up every few seconds in the background.",
+            "When path self-healing meets several exes with the same name (installer and portable copies often "
+            "share one), it lists the full paths and waits for your pick instead of taking the first match.",
+            "The blank window with two bars on first run: the renderer profile is verified twice and retried, "
+            "stray renderer windows are hidden before adoption, and the renderer is restarted if it cannot be "
+            "adopted within twelve seconds.",
+            "Settings gained \"Check for updates\" and \"Changelog\": a new build can be fetched from the "
+            "release page and installed directly, no more dragging zip files around.",
+            "The top bar carries NOVA only; the sub-label is gone.",
+        ],
     },
 ]
